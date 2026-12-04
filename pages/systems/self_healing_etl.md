@@ -1,6 +1,8 @@
 ---
 layout: default
 title: "Logistics ETL Pipeline with Self-Healing AI Remediation"
+lang: en
+ref: etl
 ---
 
 <style>

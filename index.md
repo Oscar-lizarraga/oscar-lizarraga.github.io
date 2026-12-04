@@ -1,3 +1,10 @@
+---
+layout: default
+title: "Oscar Lizarraga — Systems & Cloud Architect"
+lang: en
+ref: home
+---
+
 ## Portfolio
 
 [About Me & Full Technical Profile](/pages/about_me.md)

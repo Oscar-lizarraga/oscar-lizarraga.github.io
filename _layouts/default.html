@@ -1,5 +1,18 @@
+{% assign current_lang = page.lang | default: "en" %}
+{% assign en_url = "/" %}
+{% assign es_url = "/es/" %}
+{% if page.ref %}
+  {% assign matched_pages = site.pages | where: "ref", page.ref %}
+  {% for p in matched_pages %}
+    {% if p.lang == "en" %}
+      {% assign en_url = p.url %}
+    {% elsif p.lang == "es" %}
+      {% assign es_url = p.url %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
 <!DOCTYPE html>
-<html lang="{{ site.lang | default: "en-US" }}">
+<html lang="{% if current_lang == 'es' %}es{% else %}{{ site.lang | default: 'en-US' }}{% endif %}">
 <head>
    {% if site.google_analytics %}
    <script async src="https://www.googletagmanager.com/gtag/js?id={{ site.google_analytics }}"></script>
@@ -15,6 +28,8 @@
    <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
    {% seo %}
+   <link rel="alternate" hreflang="en" href="{{ en_url | absolute_url }}">
+   <link rel="alternate" hreflang="es" href="{{ es_url | absolute_url }}">
    <link rel="stylesheet" href="{{ "/assets/css/style.css?v=" | append: site.github.build_revision | relative_url }}">
    <style>
       /* Mejoras de diseño compatibles con GitHub Pages (tema minimal) */
@@ -120,6 +135,37 @@
          background: linear-gradient(to right, #267CB9 0%, #cbd5e1 35%, #e2e8f0 100%);
          margin: 34px 0 30px 0;
       }
+      /* Selector de idioma EN / ES */
+      .lang-switcher {
+         display: inline-flex;
+         align-items: center;
+         gap: 6px;
+         margin: 0 0 14px 0;
+         font-family: "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      }
+      .lang-pill {
+         display: inline-block;
+         padding: 3px 10px;
+         border-radius: 4px;
+         font-size: 11.5px;
+         font-weight: 700;
+         letter-spacing: 0.05em;
+         text-decoration: none;
+         border: 1px solid #bcd6eb;
+         background: #f0f7fc;
+         color: #267CB9;
+         transition: background 0.15s ease, color 0.15s ease;
+      }
+      .lang-pill:hover {
+         background: #dfeef9;
+         color: #1d5f8f;
+      }
+      .lang-pill.active {
+         background: #267CB9;
+         color: #ffffff;
+         border-color: #267CB9;
+         cursor: default;
+      }
    </style>
    <!--[if lt IE 9]>
    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.3/html5shiv.min.js"></script>
@@ -128,16 +174,38 @@
 <body>
    <div class="wrapper">
       <header>
+         <div class="lang-switcher" aria-label="Language selector">
+            {% if current_lang == "en" %}
+            <span class="lang-pill active" aria-current="page">EN</span>
+            <a class="lang-pill" href="{{ es_url | relative_url }}" hreflang="es">ES</a>
+            {% else %}
+            <a class="lang-pill" href="{{ en_url | relative_url }}" hreflang="en">EN</a>
+            <span class="lang-pill active" aria-current="page">ES</span>
+            {% endif %}
+         </div>
+         {% if current_lang == "es" %}
+         <h1><a href="{{ "/es/" | relative_url }}">{{ site.title | default: site.github.repository_name }}</a></h1>
+         {% else %}
          <h1><a href="{{ "/" | absolute_url }}">{{ site.title | default: site.github.repository_name }}</a></h1>
+         {% endif %}
          {% if site.logo %}
          <img src="{{site.logo | relative_url}}" alt="Logo" />
          {% endif %}
+         {% if current_lang == "es" %}
+         <p>
+            <b>Arquitecto de Sistemas y Nube | Ingeniero Backend</b><br><br>
+            Especializado en el diseño de sistemas distribuidos de alto rendimiento, microservicios orientados a eventos y plataformas logísticas empresariales. Experiencia comprobada construyendo infraestructura crítica de extremo a extremo con .NET 8, Go, Python y Azure: desde motores metaheurísticos de ruteo de flotas (VROOM / OSRM) y streaming de telemetría en tiempo real (Cosmos DB Change Streams), hasta logística móvil offline-first (MAUI / CameraX) y pipelines ETL autorreparables con IA aplicada. Enfocado en eficiencia algorítmica, resiliencia sin caídas y escalabilidad empresarial.<br><br>
+            <a href="{{ "/es/pages/about_me.html" | relative_url }}"><b>Sobre Mí y Stack Técnico Completo &rarr;</b></a><br><br>
+            <a href="https://www.linkedin.com/in/oscar-lizarraga-pelayo-8051a1215/">Ver mi perfil de LinkedIn</a>
+         </p>
+         {% else %}
          <p>{{ site.description | default: site.github.project_tagline }}</p>
+         {% endif %}
          {% if site.github.is_project_page %}
-         <p class="view"><a href="{{ site.github.repository_url }}">View the Project on GitHub <small>{{ site.github.repository_nwo }}</small></a></p>
+         <p class="view"><a href="{{ site.github.repository_url }}">{% if current_lang == "es" %}Ver proyecto en GitHub{% else %}View the Project on GitHub{% endif %} <small>{{ site.github.repository_nwo }}</small></a></p>
          {% endif %}
          {% if site.github.is_user_page %}
-         <p class="view"><a href="{{ site.github.owner_url }}">View My GitHub Profile</a></p>
+         <p class="view"><a href="{{ site.github.owner_url }}">{% if current_lang == "es" %}Ver mi perfil de GitHub{% else %}View My GitHub Profile{% endif %}</a></p>
          {% endif %}
          {% if site.show_downloads %}
          <ul class="downloads">

@@ -1,6 +1,8 @@
 ---
 layout: default
 title: "Self-Hosted Geospatial Cartography, Routing & VRP Fleet Optimizer"
+lang: en
+ref: geospatial
 ---
 
 <style>

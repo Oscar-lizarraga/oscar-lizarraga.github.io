@@ -1,6 +1,8 @@
 ---
 layout: default
 title: "SIAP: Distributed Multi-Service Logistics & Last-Mile Delivery Platform"
+lang: en
+ref: siap
 ---
 
 <style>

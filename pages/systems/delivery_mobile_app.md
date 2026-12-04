@@ -1,6 +1,8 @@
 ---
 layout: default
 title: "Offline-First Field Delivery Mobile Platform & Computer Vision ePOD"
+lang: en
+ref: delivery
 ---
 
 <style>

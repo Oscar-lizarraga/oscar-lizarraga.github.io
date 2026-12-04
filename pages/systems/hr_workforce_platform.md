@@ -1,6 +1,8 @@
 ---
 layout: default
 title: "Enterprise HR, Fleet Licensing & Document Compliance Platform"
+lang: en
+ref: hr
 ---
 
 <style>

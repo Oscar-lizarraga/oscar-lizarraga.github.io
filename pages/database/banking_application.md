@@ -1,6 +1,8 @@
 ---
 layout: default
 title: "Core Retail Banking, Credit Risk Underwriting & Distributed Transactional Platform"
+lang: en
+ref: banking
 ---
 
 <style>

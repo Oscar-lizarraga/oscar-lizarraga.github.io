@@ -1,6 +1,8 @@
 ---
 layout: default
 title: "Voyager Commercial ERP: Enterprise B2B Campaign & Cloud Manifest Platform"
+lang: en
+ref: commercial
 ---
 
 <style>

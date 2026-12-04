@@ -1,6 +1,8 @@
 ---
 layout: default
 title: "About Me — Oscar Lizarraga | Systems & Cloud Architect"
+lang: en
+ref: about
 ---
 
 <style>

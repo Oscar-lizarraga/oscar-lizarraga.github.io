@@ -1,6 +1,8 @@
 ---
 layout: default
 title: "Multi-Branch Retail Point of Sale (POS), Offline Storefront & Inventory ERP Platform"
+lang: en
+ref: pos
 ---
 
 <style>
