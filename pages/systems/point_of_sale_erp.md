@@ -115,7 +115,7 @@ In traditional cloud-dependent POS systems, an internet outage immediately halts
 
 ### 1.2 Full-Lifecycle Inventory Governance (6 Audited Movement Flows)
 Uncontrolled stock adjustments are a primary source of retail shrinkage ("robo hormiga" and administrative loss). Instead of allowing arbitrary stock edits, the platform enforces **six distinct, serialized movement workflows**, each recording the responsible employee, timestamp, branch folio, and the exact **prior stock vs. new stock** snapshot on every line item:
-1. **Retail Checkout Sales (`VE` Series)**: Real-time stock deduction for inventory-tracked items, capturing unit sale price, supplier cost basis (for net margin calculation), tax breakdown, and Applied discounts.
+1. **Retail Checkout Sales (`VE` Series)**: Real-time stock deduction for inventory-tracked items, capturing unit sale price, supplier cost basis (for net margin calculation), tax breakdown, and applied discounts.
 2. **Two-Phase Inter-Branch Merchandise Transfers (`TR` Series)**: Eliminates stock lost in transit between stores. The origin branch issues a serialized transfer manifest (`TR`) that immediately deducts local stock; the receiving branch must scan and validate that exact transfer folio upon physical arrival to increment its local stock, logging both the issuing and receiving staff members.
 3. **Two-Stage Supplier Procurement (`CO` Series)**: Enforces segregation of duties by separating **physical warehouse reception** (performed by warehouse staff upon supplier delivery, immediately updating stock and cost basis) from **financial invoice settlement** (performed subsequently by administrative/accounting staff).
 4. **Shrinkage & Spoilage Control (`ME` Series - Merma)**: Isolates damaged, expired, or spoiled merchandise from general inventory adjustments so management can measure true operational waste per store and department.
@@ -250,6 +250,36 @@ To protect store assets and prevent internal fraud, the platform enforces a stri
 | **4. Administrative Secretary (`Secretaria`)** | Supplier directory management, department administration, and supplier invoice payment settlement. | Segregates accounts-payable disbursement from physical warehouse reception. |
 | **5. Store Manager (`Gerente`)** | Promotional discount configuration, recurring store tasks, cash cuts (`Corte de Caja`), and inventory reporting. | Full visibility into branch profitability, cashier shift discrepancies, and minimum stock alerts. |
 | **6. System Administrator (`Admin`)** | Multi-branch (`Subsidiary`) fiscal setup, employee credential provisioning, and global system parameters. | Central governance over all retail locations, tax rates, and security thresholds. |
+
+---
+
+## 5. Infrastructure, Hardware Integration & Technology Stack
+
+The platform was engineered for real-world multi-branch retail environments where store internet links are unreliable and physical register hardware must respond instantaneously:
+
+- **Decoupled 4-Tier Architecture:** Separates the keyboard-driven storefront presentation layer, retail business and promotion rules, data/sync access layer, and central relational persistence so store rules evolve without rewriting hardware or database logic.
+- **Hybrid Storefront + Central Server Topology:** Each retail terminal caches its branch catalog, tax configuration, active promotions, and pending offline transaction queue locally, synchronizing autonomously over the corporate network to a centralized **Microsoft SQL Server** database when connectivity is available.
+- **Native Retail Peripheral Control:** Integrates directly with **OPOS (Microsoft Point of Service)** electronic cash drawers and thermal receipt printers so cash vaults unlock strictly on authorized register events and every receipt prints branch-specific fiscal metadata.
+- **ACID Multi-Line Transactional Safety:** Every checkout, warehouse reception, and transfer executes inside atomic database transactions with automatic rollback on failure, preventing partial invoice or stock discrepancies.
+
+### Technology Stack
+
+| Architectural Layer | Technologies Used | Purpose in the Platform |
+| :--- | :--- | :--- |
+| **Storefront Client** | **.NET Desktop ERP (4-Tier Architecture)** | Keyboard-accelerated cashier checkout, inventory workflows, and manager dashboards |
+| **Offline Continuity Engine** | **Local Branch Cache & Background Sync Monitors** | Zero-downtime offline checkout queuing and autonomous reconnection reconciliation |
+| **Central Database** | **Microsoft SQL Server (ACID Transactions)** | Multi-branch master ledger, serialized folios, margin tracking, and shift audit logs |
+| **Retail Hardware Layer** | **OPOS / Microsoft Point of Service**, **Thermal Printers** | Hardware-enforced cash drawer release and fiscal receipt printing |
+| **Security & Governance** | **6-Tier Role-Based Access Control (RBAC)** | Strict operational segregation across cashiers, warehouse, accounting, and management |
+
+---
+
+## 6. Operational Improvements & Business Impact
+
+- **100% Checkout Continuity During Outages:** Offline-first local queuing and automatic background reconciliation eliminated lost sales and abandoned carts whenever store internet links dropped.
+- **Eliminated Inter-Branch Transit Shrinkage:** Requiring two-phase serialized dispatch and destination reception manifests closed the primary blind spot in multi-store stock transfers.
+- **Fraud & Error Reduction Through Segregation of Duties:** Separating warehouse physical reception from accounting invoice settlement—and enforcing automated time-window/volume promotions instead of manual cashier discounts—protected net margins and inventory accuracy.
+- **Real-Time Cash & Shift Accountability:** Maximum cash-in-drawer alerts, OPOS-locked registers, and blind shift reconciliations (`Corte de Caja`) gave store managers immediate visibility into drawer discrepancies and net departmental profitability.
 
 ---
 

@@ -75,104 +75,122 @@ title: "Logistics ETL Pipeline with Self-Healing AI Remediation"
     </div>
     <div class="project-meta-item full-width">
       <span class="project-meta-label">Domain</span>
-      <span class="project-meta-value">Supply Chain &amp; Logistics Engineering</span>
+      <span class="project-meta-value">Supply Chain Data Engineering, Automated Manifest Ingestion &amp; Applied AI</span>
     </div>
   </div>
   <div class="project-meta-item">
     <span class="project-meta-label">Technology Stack</span>
     <div class="project-stack-list">
-      <span class="tech-badge">Go (Golang 1.22+)</span>
-      <span class="tech-badge">PostgreSQL 15 (pgx/v5)</span>
-      <span class="tech-badge">Azure AI Foundry (LLM)</span>
+      <span class="tech-badge">Go (Golang)</span>
+      <span class="tech-badge">PostgreSQL (Binary Copy Streaming)</span>
+      <span class="tech-badge">Azure AI Foundry (LLMs)</span>
       <span class="tech-badge">Microsoft Graph API (SharePoint)</span>
-      <span class="tech-badge">Excelize v2</span>
+      <span class="tech-badge">Excelize (OpenXML Engine)</span>
       <span class="tech-badge">Docker &amp; Alpine Linux</span>
     </div>
   </div>
-</div> 
+</div>
 
 ---
 
 ## Executive Summary
 
-Modern enterprise logistics operations frequently rely on dynamic, client-submitted spreadsheets (Excel manifests) containing thousands of shipment dispatches. In real-world operations, human operators frequently introduce formatting anomalies: misaligned header rows, misspelled column labels, missing mandatory fields, and confusion between geographic state names and operational delivery statuses. Traditional ETL pipelines fail abruptly under such schema drift, causing costly operational bottlenecks and requiring constant manual engineering intervention.
+Enterprise logistics operations depend on high-volume shipment manifests submitted daily by corporate clients and regional operators as Excel spreadsheets. In real-world operations, human editing introduces frequent schema anomalies—shifted header rows, misspelled column names, missing required status columns, and ambiguous labels—that break rigid ETL pipelines and stall warehouse dispatch until engineers manually intervene.
 
-To solve this, I designed and built an **autonomous, dual-path ETL microservice** in **Go** that combines **bare-metal streaming ingestion (>10,000 records/sec)** with a **cognitive AI auto-remediation fallback powered by LLMs (Azure AI Foundry / OpenAI Mini)**. Compliant files are processed in sub-second time without AI overhead. When corrupted or shifted spreadsheets are detected, the system leverages few-shot domain pre-context to diagnose the anomaly, physically restructure the Excel spreadsheet in-memory, synthesize missing columns, ingest clean records into PostgreSQL, and overwrite the file in SharePoint preserving version history—achieving **99.8% hands-free ingestion**.
+To eliminate ingestion bottlenecks while controlling AI inference costs, I designed and built an **autonomous, dual-speed ETL microservice in Go** backed by **PostgreSQL**, **Microsoft SharePoint (Graph API)**, and **Azure AI Foundry**. Compliant spreadsheets flow through a pure-Go binary streaming fast path at **over 10,000 records/sec** with zero AI cost. When schema drift is detected, a cognitive AI fallback diagnoses the layout, physically repairs the spreadsheet in memory, writes the normalized version back to cloud storage preserving version history, and ingests the clean dataset atomically—achieving **99.8% hands-free ingestion**.
 
 ---
 
-## System Architecture
+## 1. Operational Problems Solved & Business Value
 
-The pipeline implements an **Asynchronous Dual-Speed Architecture** to optimize compute performance, cost, and resiliency:
+### 1.1 Fragile Ingestion Pipelines Under Human Schema Drift
+Conventional data pipelines assume fixed column names and rigid row offsets. Whenever a client adds extra title rows, renames a header, or deletes a tracking status column, the entire shipment batch fails to import—delaying label generation, route assignment, and customer visibility.
+
+### 1.2 Prohibitive Cost & Latency of "AI-Always" Pipelines
+Sending every spreadsheet row through a Large Language Model is slow, expensive, and unnecessary when the vast majority of files already conform to the standard format. Separating deterministic high-speed ingestion from selective cognitive repair delivers AI resilience at a fraction of the compute and token cost.
+
+### 1.3 Domain Ambiguity in National Logistics Manifests
+A recurring source of automated parsing errors in Mexican logistics is semantic confusion between **geographic federal states** (such as *Morelos*, *Veracruz*, *Puebla*, or *Guerrero*) and **operational delivery statuses** (*Delivered*, *In Transit*, *Incident*). Embedding domain-specific few-shot semantic rules into the AI diagnostic layer prevents cross-mapping errors and preserves strict data fidelity.
+
+### 1.4 Destructive File Handling & Lost Auditability
+Simply patching bad data inside temporary memory leaves the broken source file untouched in cloud storage, forcing the pipeline to fail or invoke AI repeatedly on every subsequent sync pass. By physically repairing the workbook in memory and updating it **in-place** in SharePoint, the system preserves document links, sharing permissions, and native **Version History** so auditors can compare original and repaired files with one click.
+
+---
+
+## 2. Dual-Speed System Architecture
+
+The microservice implements an **Asynchronous Dual-Path Architecture** that pairs deterministic streaming throughput with bounded, auditable AI remediation:
 
 ```mermaid
 flowchart TD
- A["SharePoint / Cloud Storage\n(Microsoft Graph Change Feed)"] --> B["Ingestion Worker (Go)"]
- B --> C{"Header Validation\n(Row 13 Canon)"}
- 
- C -- "Valid Schema" --> D["Fast-Path Native Ingestion\n(Streaming Rows + Bulk Copy)"]
- D --> E["PostgreSQL Database\n(ACID Transaction)"]
- 
- C -- "Schema Drift / Typos / Shifted" --> F["AI Remediation Engine\n(Azure AI Foundry / OpenAI Mini)"]
- F --> G{"Is File Fixable?\n(Few-Shot Pre-Context)"}
- 
- G -- "Yes (Fixable)" --> H["Physical Workbook Restructuring\n• Vertical table shifting\n• In-situ header correction\n• Missing column synthesis"]
- H --> D
- H --> I["Update Cloud File In-Place\n(Microsoft Graph PUT /content)"]
- H --> J["Audit Log (JSONB)\nLevel: AI_REMEDIATED"]
- 
- G -- "No (Invalid File)" --> K["Automated Alerting\n• Graph Mailer to Engineering\n• Error Log Level: ERROR"]
+    Cloud["Corporate Cloud Storage (SharePoint)<br/>Incremental Change Feed"] --> Worker["Go Ingestion Worker<br/>Concurrent Stream Processor"]
+    Worker --> Validate{"Schema & Header<br/>Validation"}
+
+    Validate -- "Valid Schema (95% Traffic)" --> FastPath["Fast-Path Native Ingestion<br/>Streaming XML Reader + Binary Bulk Copy"]
+    FastPath --> Postgres[("PostgreSQL Database<br/>ACID Transactional Commit")]
+
+    Validate -- "Schema Drift / Missing Fields (5% Traffic)" --> AIEngine["Cognitive AI Remediation Engine<br/>Azure AI Foundry (Structured JSON Output)"]
+    AIEngine --> Fixable{"Can Layout Be<br/>Safely Repaired?"}
+
+    Fixable -- "Yes (Fixable)" --> Repair["In-Memory Workbook Restructuring<br/>• Align displaced header rows<br/>• Canonicalize misspelled headers<br/>• Synthesize missing status columns"]
+    Repair --> FastPath
+    Repair --> CloudSync["In-Place Cloud Update<br/>Preserves Permissions & Version History"]
+    Repair --> Audit["Structured Compliance Audit Log<br/>Diagnostic Rationale & Column Mapping"]
+
+    Fixable -- "No (Unrecoverable File)" --> Alert["Automated Operations Alerting<br/>Structured Error Log & Email Notification"]
 ```
 
 ---
 
-## Key Engineering Innovations
+## 3. Core Architectural Mechanisms
 
-### 1. Dual-Path Execution Model (Cost & Speed Optimization)
-* **Fast-Path (95% of traffic):** Implemented in pure Go utilizing streaming row iterators (`excelize`) and PostgreSQL's binary streaming protocol (`pgx.CopyFrom`). Ingests 5,000–10,000 shipments in less than **50 milliseconds** with zero LLM token consumption.
-* **Cognitive Fallback (5% anomalous traffic):** Activated exclusively when mandatory headers (`tracking_id`, `branch`, `address`, `status`) are missing or displaced. The system extracts a 20-row statistical sample and consults an LLM with strict JSON schema constraints.
+### 3.1 Dual-Path Execution Model (Speed + Token Efficiency)
+- **Fast Path (~95% of files):** Uses low-memory streaming spreadsheet iterators and PostgreSQL's native binary bulk-copy protocol to ingest 5,000–10,000 shipment records in **under 50 milliseconds**, consuming zero LLM tokens.
+- **Cognitive Fallback (~5% anomalous files):** Triggers only when mandatory columns (such as tracking identifier, branch, destination address, or delivery status) are displaced, misspelled, or absent. Rather than uploading the entire file to an LLM, the service sends only a compact statistical sample of top rows and enforces a strict JSON schema response for deterministic execution.
 
-### 2. Physical In-Memory Excel Restructuring
-Rather than parsing corrupted data into temporary memory, the microservice **physically repairs the spreadsheet structure**:
-* **Iterative Row Deletion:** If headers were displaced to row 16 or 18, the engine calculates the offset difference and iteratively removes intermediate blank rows (`f.RemoveRow`), shifting the entire dataset up to the standard row 13 without introducing empty buffer gaps.
-* **In-Situ Header Canonicalization:** Misspelled column labels (e.g., `SUCURSAX` -> `SUCURSAL`, `STXTUX` -> `STATUS`, `DIRECC` -> `DIRECCION`) are corrected directly in the canonical header cells.
-* **Synthetic Column Generation:** If a client file omits the delivery status column entirely, the engine calculates the rightmost boundary, inserts a new `STATUS` column at row 13, and automatically populates default logistical states (`EN PROCESO`) across all active data rows.
+### 3.2 Physical In-Memory Spreadsheet Repair
+When the AI diagnostic layer confirms a file is repairable, the Go service executes structural repairs purely in RAM without touching local disk:
+- **Vertical Table Alignment:** Automatically removes extraneous blank or decorative rows above displaced headers to align data cleanly to the canonical manifest layout.
+- **Header Canonicalization:** Corrects typos and non-standard naming variations directly inside the workbook header cells.
+- **Synthetic Column Provisioning:** When a client omits the delivery status column entirely, the engine appends the required column cleanly at the rightmost boundary and populates default initial operational statuses across active rows.
 
-### 3. Domain-Specific Disambiguation (Geographic vs. Logistical)
-A major challenge in Mexican logistics manifests is distinguishing between Mexican federal states (e.g., *Morelos, Veracruz, Puebla, Guerrero*) and operational delivery statuses (e.g., *ENTREGADO, EN PROCESO, INCIDENCIA*). 
-* I engineered a comprehensive **few-shot domain pre-context** directly into the AI system prompt, establishing strict semantic boundaries that prohibit mapping geographic state entities to operational status fields, ensuring 100% data fidelity.
+### 3.3 Non-Destructive In-Place Cloud Synchronization
+Once repaired, the normalized workbook is streamed back over **Microsoft Graph API** directly onto the existing cloud document item. Updating the file in-place preserves permanent document IDs and corporate sharing permissions, logs a transparent snapshot in SharePoint's native Version History, and ensures future delta syncs pass immediately through the sub-50ms Fast Path.
 
-### 4. Non-Destructive Cloud Storage Synchronization
-* Remediated workbooks are written back to cloud storage (SharePoint) via `PUT /drives/{drive-id}/items/{item-id}/content`.
-* This updates the file **in-place**: preserving the permanent item GUID, active sharing permissions, and creating a clean entry in the native **Version History** (allowing users to audit original vs. repaired files with one click).
-* On subsequent sync passes, the Delta Change Feed reads the already-normalized file and processes it via the Fast Path in 0.05 seconds.
-
-### 5. Enterprise Observability & Audit Trail
-* Every remediation event records structured telemetry in PostgreSQL (`audit.ErrorLog`):
- * Normalized file name and project identifier.
- * Displaced header row index detected.
- * Complete column mapping dictionary.
- * AI diagnostic rationale and model metadata.
-* Integrated into an administrative dashboard with custom audit badges (`[ AI REPAIRED ]`) and granular filters for compliance monitoring.
+### 3.4 Full Compliance Audit Trail & Transactional Safety
+- **Atomic Database Commits:** Every manifest ingestion runs inside an ACID PostgreSQL transaction; if any validation or database error occurs, the batch rolls back cleanly with zero partial imports.
+- **Structured AI Governance:** Every automated repair stores structured JSONB metadata recording the file identifier, detected layout offset, applied column mapping, and diagnostic rationale—surfaced in administrative dashboards with clear remediation badges for compliance review.
 
 ---
 
-## Technology Stack & Specifications
+## 4. Infrastructure, Security & Deployment
 
-| Layer | Technologies Used | Key Purpose |
+- **Ultra-Light Container Footprint:** Compiled via multi-stage Docker builds into a minimal Alpine Linux runtime image (~25 MB), minimizing attack surface, cold-start time, and memory consumption.
+- **Enterprise Identity & Zero Hardcoded Secrets:** Authenticates with Microsoft SharePoint, Outlook alerting, and Azure AI Foundry using managed OAuth2 / Microsoft Entra ID service credentials injected strictly via runtime environment configuration.
+- **Graceful Escalation:** Files that cannot be safely reconstructed without risking business-data corruption are quarantined from ingestion and trigger automated notifications to operations and engineering teams with diagnostic context.
+
+---
+
+## 5. Technology Stack
+
+| Architectural Layer | Technologies Used | Purpose in the Platform |
 | :--- | :--- | :--- |
-| **Backend & Core Engine** | **Go (Golang 1.22+)**, Fiber | High-concurrency worker threads, streaming memory buffers |
-| **Database & Persistence** | **PostgreSQL 15**, `pgx/v5` | Transactional ACID safety, binary bulk `CopyFrom`, JSONB logging |
-| **Cognitive AI Layer** | **Azure AI Foundry**, OpenAI Mini / DeepSeek | Schema drift classification, structured JSON response mode |
-| **Enterprise Cloud API** | **Microsoft Graph API (Entra ID)** | SharePoint Delta / Change Feed streaming, Outlook mail alerts |
-| **Spreadsheet Engine** | **Excelize v2** | Low-memory XML-based workbook manipulation & cell styling |
-| **Infrastructure & DevOps** | **Docker**, Docker Compose, Alpine Linux | Multi-stage ultra-light micro-containers (~25 MB footprint) |
+| **Core Ingestion Engine** | **Go (Golang)** | High-concurrency background workers, low-memory streaming buffers, and deterministic workbook repair |
+| **Transactional Persistence** | **PostgreSQL**, **`pgx` Binary Copy Protocol** | ACID transactional guarantees, ultra-fast bulk ingestion (>10,000 rows/sec), and JSONB audit telemetry |
+| **Cognitive AI Layer** | **Azure AI Foundry (LLM Inference)** | Schema-drift diagnosis, domain-specific disambiguation, and strict JSON-schema structured outputs |
+| **Cloud Collaboration & Alerts** | **Microsoft Graph API**, **Microsoft Entra ID** | SharePoint incremental Change Feed polling, in-place workbook updates, and automated incident emails |
+| **Spreadsheet Processing** | **Excelize (OpenXML)** | Pure-memory `.xlsx` parsing, row alignment, header normalization, and synthetic column creation |
+| **Infrastructure & Packaging** | **Docker**, **Docker Compose**, **Alpine Linux** | Multi-stage minimal micro-containers (~25 MB) for reliable horizontal scaling |
 
 ---
 
-## Business & Operational Impact
+## 6. Operational Improvements & Measurable Impact
 
-* **99.8% Zero-Touch Ingestion:** Reduced operational support tickets regarding corrupted or misaligned client spreadsheets to near zero.
-* **Sub-Second Processing:** File remediation and database ingestion complete in under **1.5 seconds** (including cloud LLM inference).
-* **Cost Efficiency:** Running AI only on anomalous files resulted in **over 95% token savings** compared to naive AI-always ingestion architectures.
-* **Data Guarantee:** All project insertions run inside atomic PostgreSQL transactions; if any error occurs, database state rolls back cleanly without partial records.
+- **99.8% Zero-Touch Ingestion:** Virtually eliminated manual engineering tickets and operational delays caused by malformed or shifted client manifests.
+- **Over 95% AI Token Savings:** Restricting LLM inference strictly to anomalous files and compact row samples reduced AI operating costs by more than 95% compared to naive AI-first pipelines.
+- **Sub-Second Remediation & Ingestion:** Standard files ingest in **<50ms**, while complex AI-remediated spreadsheets complete diagnosis, structural repair, cloud version update, and database commit in **under 1.5 seconds**.
+- **Self-Cleaning Source Data:** Updating files in-place means malformed spreadsheets are healed once and never consume AI compute again on subsequent updates.
+
+---
+
+[Back to Portfolio](../../index.md)

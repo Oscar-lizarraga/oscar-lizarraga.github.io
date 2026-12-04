@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Self-Hosted Geospatial Vector Tile Server, OSRM Routing & VRP Fleet Optimizer"
+title: "Self-Hosted Geospatial Cartography, Routing & VRP Fleet Optimizer"
 ---
 
 <style>
@@ -61,7 +61,7 @@ title: "Self-Hosted Geospatial Vector Tile Server, OSRM Routing & VRP Fleet Opti
 }
 </style>
 
-# Self-Hosted Geospatial Vector Tile Server, OSRM Routing & VRP Fleet Optimizer
+# Self-Hosted Geospatial Cartography, Routing & VRP Fleet Optimizer
 
 <div class="project-meta-card">
   <div class="project-meta-grid">
@@ -75,167 +75,168 @@ title: "Self-Hosted Geospatial Vector Tile Server, OSRM Routing & VRP Fleet Opti
     </div>
     <div class="project-meta-item full-width">
       <span class="project-meta-label">Domain</span>
-      <span class="project-meta-value">WebGL Vector Cartography, Street-Level Turn-by-Turn Routing &amp; Capacitated Vehicle Routing Problem with Time Windows (CVRPTW)</span>
+      <span class="project-meta-value">WebGL Vector Cartography, National Street-Level Routing &amp; Capacitated Vehicle Routing Problem with Time Windows (CVRPTW)</span>
     </div>
   </div>
   <div class="project-meta-item">
     <span class="project-meta-label">Technology Stack</span>
     <div class="project-stack-list">
-      <span class="tech-badge">TileServer GL (C++ / Node)</span>
+      <span class="tech-badge">TileServer GL</span>
       <span class="tech-badge">OSRM (Open Source Routing Machine)</span>
-      <span class="tech-badge">VROOM (VRPTW Metaheuristic Solver)</span>
-      <span class="tech-badge">OpenMapTiles v3.14 (MBTiles / PBF)</span>
-      <span class="tech-badge">MapLibre GL JS (WebGL 60 FPS)</span>
+      <span class="tech-badge">VROOM (CVRPTW Solver)</span>
+      <span class="tech-badge">OpenMapTiles (MBTiles / Vector PBF)</span>
+      <span class="tech-badge">MapLibre GL JS (WebGL)</span>
       <span class="tech-badge">Leaflet.js</span>
-      <span class="tech-badge">Python 3</span>
-      <span class="tech-badge">Nginx Alpine (Protobuf Gzip &amp; SSL)</span>
-      <span class="tech-badge">Certbot (Let's Encrypt)</span>
-      <span class="tech-badge">Docker Compose</span>
+      <span class="tech-badge">Nginx (HTTP/2 &amp; Edge Caching)</span>
+      <span class="tech-badge">Docker Compose &amp; TLS Automation</span>
     </div>
   </div>
 </div>
 
-![SIAP Geospatial & VRP Engine Overview](/images/systems/maps_cover.png)
+![Geospatial & VRP Fleet Optimization Overview](/images/systems/maps_cover.png)
 
 ---
 
 ## Executive Summary
 
-High-volume last-mile logistics platforms execute tens of thousands of map tile renders, distance matrix calculations, and multi-stop route optimizations every day. Relying on commercial cloud APIs (such as Google Maps Platform or Mapbox) at scale introduces prohibitive per-request billing, strict rate limits, and external network dependencies.
+High-volume last-mile logistics operations execute tens of thousands of map renders, distance-matrix evaluations, and multi-stop route optimizations every day. Relying on commercial mapping APIs at that scale creates steep per-request costs, restrictive rate limits, and external vendor dependencies that can stall daily dispatch planning.
 
-To achieve **100% operational autonomy with $0/month in third-party API fees**, I engineered **`siap-map-server`**: a self-hosted, air-gapped geospatial and route optimization infrastructure running on Docker. The platform integrates four specialized engines behind a hardened **Nginx HTTP/2 reverse proxy**:
-1. **TileServer GL** serving compressed **Protocol Buffer Vector Tiles (`.pbf`)** for 60 FPS GPU client rendering alongside `@2x` Retina raster PNG fallbacks across the entire Mexican Republic (`mexico.mbtiles`).
-2. **OSRM (Open Source Routing Machine)** computing sub-millisecond street-level trajectories and $N \times M$ travel-time/distance matrices over Mexico's road network.
-3. **VROOM** solving multi-vehicle **Capacitated Vehicle Routing Problems with Time Windows (CVRPTW)**, vehicle skills, driver meal breaks, and 8-hour highway overnight stays (*pernoctas*) for up to **200 vehicles and 1,000 stops per batch**.
+To achieve **full operational independence at $0/month in third-party mapping API fees**, I architected and deployed a **100% self-hosted geospatial and route-optimization platform** running on containerized Linux infrastructure. The system unifies three specialized open-source engines behind an edge-cached reverse proxy: **TileServer GL** for 60 FPS GPU-accelerated vector cartography across Mexico, **OSRM** for real-world street routing and $N \times M$ travel-time matrices, and **VROOM** for combinatorial fleet optimization handling up to **200 vehicles and 1,000 stops per batch**.
 
 ---
 
-## 1. End-to-End Geospatial & VRP Architecture
+## 1. Operational Problems Solved & Business Value
 
-The infrastructure decouples heavy cartographic and combinatorial optimization workloads from the core SIAP transactional servers:
+National parcel and freight dispatch teams face four recurring bottlenecks when scaling fleet operations:
+
+### 1.1 Eliminating Runaway Commercial Mapping & Matrix API Costs
+Commercial cloud providers charge separately for every map load, turn-by-turn route, and distance-matrix cell—causing monthly bills to explode when evaluating hundreds of stop combinations per dispatch cycle. Hosting the entire national road graph and vector cartography locally removes variable usage fees and unlocks unlimited route simulations and re-optimizations.
+
+### 1.2 Eliminating Manual Route Planning & Inefficient Zig-Zag Trips
+Manual dispatch planning relies on dispatcher intuition, often producing overlapping vehicle territories, unnecessary mileage ("bow-tie" crossing routes), and missed delivery windows. The combinatorial **CVRPTW** solver evaluates real road distances and durations to automatically sequence stops, balance fleet utilization, and avoid self-intersecting trajectories.
+
+### 1.3 Enforcing Real-World Logistics Constraints at Optimization Time
+Academic shortest-path algorithms fail in commercial transport because they ignore physical and regulatory realities. The optimization layer natively models:
+- **Multi-Dimensional Vehicle Capacities:** Matches shipment weight and cubic volume against each vehicle's payload limits.
+- **Equipment & Fleet Skills:** Assigns specialized jobs only to qualified units (e.g., refrigerated cargo, hydraulic liftgates, or dedicated regional fleets).
+- **Customer Time Windows & Stop Priorities:** Respects strict receiving appointments, service unloading durations, and priority tiers.
+- **Driver Meal Breaks & Multi-Day Highway Overnight Stays (*Pernoctas*):** Embeds mandatory rest periods and overnight hotel stops directly into long-haul inter-city schedules so ETAs remain legally and operationally realistic.
+- **Pickup-After-Delivery Sequencing:** Schedules reverse logistics pickups after deliveries whenever possible so trucks avoid hauling extra payload across the full route.
+
+### 1.4 High-Bandwidth Map Lag on Dispatch Consoles
+Traditional raster map tiles transmit heavy image files on every zoom and pan, slowing down live fleet dashboards. Moving to compressed binary **Vector Tiles** rendered directly on the client's GPU delivers smooth 60 FPS navigation while dramatically cutting server egress and bandwidth consumption.
+
+---
+
+## 2. System Architecture
+
+The platform isolates heavy cartographic rendering and combinatorial optimization workloads from transactional ERP services through a layered, containerized architecture:
 
 ```mermaid
-graph TB
-    subgraph CLIENTS ["1. Client Applications & Map Viewers"]
-        WebGLMap["SIAP Dispatch Portal<br/><i>Leaflet + MapLibre GL JS (60 FPS WebGL GPU)</i>"]
-        RasterFallback["Legacy & Mobile Map Clients<br/><i>Standard L.tileLayer ({z}/{x}/{y}@2x.png)</i>"]
-        DiagnosticSPA["Built-In Diagnostic SPA (/demo/index.html)<br/><i>Coordinate HUD, Layer Switcher & z/x/y.pbf Tile Inspector</i>"]
-        BackendWorkers["SIAP Backend & Route Planners (Python / .NET)<br/><i>Fleet Optimization & ETA Consumers</i>"]
+flowchart TB
+    subgraph Clients["1. Operational & Consumer Layer"]
+        DispatchUI["Fleet Dispatch & Monitoring Portals<br/>MapLibre GL JS (60 FPS WebGL) & Leaflet"]
+        LegacyClients["Mobile & Standard Map Viewers<br/>High-DPI Raster Tile Fallback"]
+        PlanningServices["Route Planning & Analytics Services<br/>Batch Fleet Optimization & ETA Consumers"]
     end
 
-    subgraph EDGE ["2. Edge Caching & Security Proxy (map-nginx-proxy)"]
-        NginxProxy["Nginx Alpine (Ports 80 / 443 | HTTP/2 & TLS 1.3)<br/>• Protobuf Gzip Level 6 (application/x-protobuf)<br/>• 30-Day Immutable Cache (max-age=2592000)<br/>• Wildcard CORS (*) & Certbot 12h SSL Auto-Renew"]
+    subgraph Edge["2. Edge Proxy, TLS & Caching Layer"]
+        ReverseProxy["Nginx Reverse Proxy (HTTP/2 & TLS 1.3)<br/>• On-the-Fly Protobuf Compression<br/>• 30-Day Immutable Client Caching<br/>• Automated SSL Certificate Lifecycle"]
     end
 
-    subgraph ENGINES ["3. Cartography, Routing & Operations Research Engines"]
-        TileServer["map-tileserver (TileServer GL)<br/><b>Port 8080</b><br/>• Vector Tiles: /data/v3/{z}/{x}/{y}.pbf<br/>• Style JSON: /styles/positron-custom/style.json<br/>• Raster PNG & @2x Retina Renderer<br/>• PBF Font Glyphs (Noto Sans) & Sprites"]
-        
-        OSRMEngine["OSRM Routing Engine (C++)<br/><b>Port 5000 (car profile)</b><br/>• Point-to-Point: /route/v1/driving/ (GeoJSON LineString)<br/>• NxM Distance/Duration Matrix: /table/v1/driving/"]
-        
-        VroomSolver["VROOM Optimization Engine (C++)<br/><b>Port 3000 | 4 Threads | Explore Level 5</b><br/>• Endpoint: POST /api/optimize<br/>• Limits: 200 Vehicles & 1,000 Locations per Batch<br/>• Constraints: Capacities, Time Windows, Skills, Breaks & Overnight Stays"]
+    subgraph Engines["3. Geospatial & Operations Research Engines"]
+        Cartography["Vector & Raster Cartography Engine<br/>TileServer GL<br/>• Binary Vector Tiles & Custom High-Contrast Styling<br/>• On-Demand Retina PNG Fallback"]
+        Routing["Street-Level Routing Engine<br/>OSRM (C++)<br/>• Turn-by-Turn Street Trajectories<br/>• Asymmetric NxM Duration & Distance Matrices"]
+        Optimizer["Combinatorial Fleet Optimizer<br/>VROOM (Multi-Threaded C++)<br/>• CVRPTW Metaheuristic Solver<br/>• Up to 200 Vehicles & 1,000 Stops per Batch"]
     end
 
-    subgraph DATA ["4. Pre-Indexed Geospatial Datasets"]
-        MBTiles[("mexico.mbtiles (OpenMapTiles v3.14)<br/><i>Bounds: [-118.4, 14.5, -86.7, 32.7]</i><br/>• Roads, Landuse, POIs & 3D Building Footprints")]
-        OSRMGraph[("Mexico Road Network Graph (.osrm)<br/><i>Pre-Compiled Contraction Hierarchies</i><br/>• One-Way Streets, Turn Restrictions & Speed Profiles")]
+    subgraph Data["4. Pre-Compiled National Geospatial Datasets"]
+        VectorDataset[("National OpenMapTiles Dataset<br/>Roads, Landmarks, Labels & Building Footprints")]
+        RoadGraph[("Pre-Indexed National Road Network Graph<br/>One-Way Streets, Turn Restrictions & Speed Profiles")]
     end
 
-    WebGLMap -->|"HTTPS GET .pbf & style.json"| NginxProxy
-    RasterFallback -->|"HTTPS GET @2x.png"| NginxProxy
-    DiagnosticSPA -->|"HTTPS Live Inspection"| NginxProxy
-    BackendWorkers -->|"POST /api/optimize & GET /api/route"| NginxProxy
+    DispatchUI -->|"Vector Tiles & Map Styles"| ReverseProxy
+    LegacyClients -->|"Retina Raster Fallback"| ReverseProxy
+    PlanningServices -->|"Routing & Fleet Optimization Requests"| ReverseProxy
 
-    NginxProxy -->|"Proxy /data & /styles"| TileServer
-    NginxProxy -->|"Proxy /api/route/*"| OSRMEngine
-    NginxProxy -->|"Proxy /api/optimize"| VroomSolver
+    ReverseProxy --> Cartography
+    ReverseProxy --> Routing
+    ReverseProxy --> Optimizer
 
-    VroomSolver -->|"Query NxM Duration/Distance Matrix"| OSRMEngine
-    VroomSolver -->|"Fetch Exact Street Geometry"| OSRMEngine
+    Optimizer -->|"Compute NxM Travel Matrix"| Routing
+    Optimizer -->|"Resolve Street Geometries"| Routing
 
-    TileServer -->|"Read-Only Mount"| MBTiles
-    OSRMEngine -->|"Memory-Mapped Graph"| OSRMGraph
+    Cartography -->|"Read-Only Volume"| VectorDataset
+    Routing -->|"Memory-Mapped Graph"| RoadGraph
 ```
 
 ---
 
-## 2. Deep-Dive: Core Subsystems & Algorithmic Capabilities
+## 3. End-to-End Fleet Optimization Workflow
 
-### A. Vector Tile Cartography & Dual WebGL / Raster Rendering (`TileServer GL`)
-Traditional raster map servers transmit heavy PNG images for every zoom level and pan action. `siap-map-server` reverses this paradigm by serving **OpenMapTiles v3.14 (`mexico.mbtiles`)** via **TileServer GL**:
-* **Vector Tiles (`/data/v3/{z}/{x}/{y}.pbf`):** Delivers compact binary Protocol Buffer tiles compressed on the fly by Nginx (`gzip_comp_level 6` on `application/x-protobuf` and `application/vnd.mapbox-vector-tile`). The client browser's GPU renders streets, labels, and 3D building footprints at **60 FPS** using **MapLibre GL JS** (`@maplibre/maplibre-gl-leaflet`), reducing map bandwidth consumption and HTTP tile count by **over 80%**.
-* **CARTO Positron Visual Style & Retina Fallback:** Serves the high-contrast `positron-custom` style (`#fafaf8` bone background, crisp `#dddddd` street casings) so colored fleet polylines stand out clearly. For legacy devices without WebGL, TileServer GL dynamically renders `512px` standard and `@2x` Retina PNG tiles (`maxScaleFactor: 2`, `png: 90`, `webp: 85`).
-* **30-Day Immutable Browser Caching:** Nginx attaches `Cache-Control: public, max-age=2592000, immutable` and `Access-Control-Allow-Origin: *`, allowing internal web and mobile clients to cache static cartography locally for 30 days.
-
-### B. Sub-Millisecond Street Routing & $N \times M$ Matrix Computation (`OSRM`)
-Powered by **OSRM** compiled against the Mexican national road network (`setup_osrm.sh`), enforcing strict GeoJSON coordinate ordering (`[longitude, latitude]`):
-* **Turn-by-Turn Trajectory Service (`GET /api/route/route/v1/driving/{lon1},{lat1};{lon2},{lat2}`):** Respects real-world one-way streets, medians, forbidden left turns, bridges, and roundabouts across Mexico, returning metric distances, travel durations in seconds, maneuver steps (`steps=true`), and full `LineString` GeoJSON geometries (`overview=full&geometries=geojson`).
-* **Many-to-Many Distance & Duration Table (`GET /api/route/table/v1/driving/...`):** Computes asymmetric $N \times M$ travel-time (`durations`) and metric distance (`distances`) matrices across hundreds of coordinates in a single HTTP request, feeding the VROOM optimization solver.
-
-### C. Multi-Vehicle Capacitated VRPTW & Overnight Stay Optimizer (`VROOM`)
-Configured via `config/vroom.yml` (`threads: 4`, `explore: 5`, `maxlocations: 1000`, `maxvehicles: 200`, `timeout: 300000`), the `POST /api/optimize` endpoint solves complex **Vehicle Routing Problems with Time Windows (VRPTW)**:
-* **Multi-Dimensional Capacities & Skills:** Matches vehicle payload limits (`capacity: [weight_kg, volume_m3]`) and equipment tags (`skills: [1, 2]` for refrigerated units or hydraulic liftgates) against customer job requirements (`delivery`, `pickup`, `service` unloading duration, and `priority: 0..100`).
-* **Driver Meal Breaks & Multi-Day Highway Overnight Stays (*Pernoctas*):** Supports long-haul inter-city routes by embedding mandatory time-windowed breaks directly into each vehicle's schedule—such as a 45-minute meal window (`service: 2700`) and an 8-hour hotel overnight rest window (`service: 28800` between `22:00` and `06:00`).
-* **Closed-Loop vs. Open-Loop Topological Optimization:** Automatically avoids route self-intersections (*criss-cross / bow-tie effects*) and schedules pickups after deliveries so trucks never haul unnecessary weight early in the route.
+When dispatchers trigger a route planning run, the optimization and routing engines collaborate internally before returning ready-to-render fleet itineraries and turn-by-turn geometries:
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Planner as SIAP Route Planner / Python Worker
-    participant Nginx as map-nginx-proxy (80 / 443)
-    participant Vroom as VROOM Solver (3000)
-    participant OSRM as OSRM Routing Engine (5000)
-    participant Leaflet as Dispatch Web UI (Leaflet + MapLibre)
+    actor Planner as Dispatch Planner / Planning Service
+    participant Edge as Edge Reverse Proxy
+    participant VROOM as VROOM Optimization Solver
+    participant OSRM as OSRM Street Routing Engine
+    participant MapUI as WebGL Fleet Map Console
 
-    Planner->>Nginx: POST /api/optimize (Vehicles, Capacities, Time Windows, Breaks, Jobs)
-    Nginx->>Vroom: Forward JSON Payload (Up to 200 Vehicles and 1,000 Stops)
-    
-    Vroom->>OSRM: GET /table/v1/driving/ (Compute Asymmetric NxM Duration and Distance Matrix)
-    OSRM-->>Vroom: Return NxM Travel Durations and Metric Distances
-    
-    Note over Vroom: 4-Thread Metaheuristic Exploration (Explore Level 5)
-    Vroom->>Vroom: Solve CVRPTW (Respecting Capacities, Skills, Meal Breaks and 8h Overnight Stays)
-    
-    Vroom->>OSRM: GET /route/v1/driving/ (Request Exact Street Geometry for Optimal Sequence)
-    OSRM-->>Vroom: Return Street-Level LineString Polylines
-    
-    Vroom-->>Nginx: Return Optimal Routes, ETAs, Load Profiles, Geometries and Unassigned Diagnostics
-    Nginx-->>Planner: HTTP 200 JSON Response (code=0)
-    
-    Planner->>Leaflet: Render Color-Coded Fleet Polylines and Numbered Stop Popups
-    Leaflet->>Nginx: GET /data/v3/{z}/{x}/{y}.pbf (Fetch Vector Base Map Tiles)
-    Nginx-->>Leaflet: Return Gzip-Compressed Protobuf Vector Tiles (60 FPS WebGL)
+    Planner->>Edge: Submits Fleet Profile, Constraints, Breaks & Delivery Stops
+    Edge->>VROOM: Dispatches Batch Optimization Job (Up to 200 Vehicles / 1,000 Stops)
+
+    VROOM->>OSRM: Requests Asymmetric NxM Road Duration & Distance Matrix
+    OSRM-->>VROOM: Returns Street-Accurate Travel Times & Metric Distances
+
+    Note over VROOM: Multi-Threaded Metaheuristic Optimization<br/>Balances Capacities, Time Windows, Skills, Meal Breaks & Overnight Stays
+
+    VROOM->>OSRM: Requests Exact Street Polylines for Sequenced Routes
+    OSRM-->>VROOM: Returns GeoJSON Turn-by-Turn Route Geometries
+
+    VROOM-->>Edge: Returns Optimal Routes, ETAs, Load Profiles & Unassigned Stop Diagnostics
+    Edge-->>Planner: Delivers Structured Dispatch Plan
+
+    Planner->>MapUI: Renders Color-Coded Fleet Routes & Stop Sequences
+    MapUI->>Edge: Fetches Cached Vector Base Map Tiles
+    Edge-->>MapUI: Serves Compressed Vector Tiles for 60 FPS GPU Rendering
 ```
 
 ---
 
-## 3. Built-In Diagnostic SPA (`demo/index.html`) & Streaming Deployment
+## 4. Infrastructure, Performance & Reliability
 
-* **Interactive Cartographic Inspector (`demo/index.html`):** Packaged directly into the repository and served at `/demo`, this zero-dependency Single-Page Application allows engineers to:
-  * Hot-swap between **MapLibre GL WebGL Vector**, **Raster Fallback (`{z}/{x}/{y}.png`)**, and **OSM** layers in real time.
-  * Audit live cursor coordinates via a floating **Geocoordinate HUD** and jump instantly between Mexican logistics hubs (Guadalajara SIAP Base, CDMX, Monterrey, Queretaro, Tijuana).
-  * Mathematically compute and inspect the exact `z/x/y.pbf` vector tile under the viewport crosshair with 1-click download auditing.
-* **Zero-Downtime Streaming SSH Deployment (`deploy.sh` & `scripts/healthcheck.sh`):**
-  * Streams configuration updates over SSH (`tar -czf - . | ssh ...`), pulls container updates, provisions Let's Encrypt RSA certificates (`ISRG Root X1` chain), and hot-reloads Nginx (`nginx -s reload`) without dropping active map sessions.
-  * Includes an automated verification script (`scripts/healthcheck.sh`) validating HTTP 200 responses, CORS headers, `application/x-protobuf` vector delivery, and `image/png` raster fallbacks.
+The geospatial stack is engineered to run completely on-premise or on dedicated private cloud nodes with minimal operational overhead:
 
----
-
-## 4. Infrastructure & Endpoint Matrix
-
-| Subsystem / Endpoint | Method & Path | Content-Type / Output | Primary Purpose |
-| :--- | :--- | :--- | :--- |
-| **Vector Style Specification** | `GET /styles/positron-custom/style.json` | `application/json` | MapLibre GL / WebGL style definition with CORS (`*`) |
-| **Protobuf Vector Tiles** | `GET /data/v3/{z}/{x}/{y}.pbf` | `application/x-protobuf` | Gzip-compressed vector geometry rendered at 60 FPS on client GPU |
-| **Retina Raster Fallback** | `GET /styles/positron-custom/{z}/{x}/{y}@2x.png` | `image/png` | Server-rendered `512px` high-DPI tiles for standard `L.tileLayer` |
-| **Point-to-Point Routing** | `GET /api/route/route/v1/driving/{lon},{lat};...` | `application/json` (GeoJSON) | Street-level trajectory, metric distance, duration & turn maneuvers |
-| **$N \times M$ Distance Matrix** | `GET /api/route/table/v1/driving/{lon},{lat};...` | `application/json` | Asymmetric travel time and distance matrix across multiple stops |
-| **VRPTW Fleet Optimizer** | `POST /api/optimize` | `application/json` | Multi-vehicle route sequencing with time windows, capacities & breaks |
-| **Diagnostic Inspector** | `GET /demo` & `GET /health` | `text/html` / `application/json` | Live WebGL/Raster tester, tile coordinate auditor & liveness probe |
+- **Containerized Micro-Stack:** Each engine (reverse proxy, vector tile server, street routing engine, VRP solver, and automated TLS certificate manager) runs in an isolated Linux container orchestrated via Docker Compose with read-only data volumes.
+- **High-Contrast Custom Cartography & Dual Rendering:** Serves a clean, neutral base style engineered specifically so color-coded fleet routes, stop markers, and delivery heatmaps stand out immediately—while maintaining server-side Retina PNG rendering for devices without WebGL support.
+- **Aggressive Edge Compression & Caching:** The Nginx edge layer applies on-the-fly compression for binary Protocol Buffer tiles and sets long-lived immutable browser caching headers (30 days), eliminating redundant map downloads across daily dispatcher sessions.
+- **Zero-Downtime Maintenance & Diagnostics:** Automated health verification checks validate TLS certificates, vector delivery, raster fallback, and routing availability before hot-reloading proxy configuration without dropping active map sessions. A lightweight internal map inspector enables engineers to validate coordinate accuracy, compare vector vs. raster layers, and audit regional coverage across major Mexican logistics hubs.
 
 ---
 
-## 5. Key Engineering Outcomes & Metrics
+## 5. Technology Stack
 
-* **Over 80% Bandwidth Reduction:** Replacing raster PNG tile streams with Gzip-compressed `.pbf` Vector Tiles and 30-day immutable browser caching drastically reduced network egress and accelerated map rendering to 60 FPS via WebGL.
-* **$0/Month Cloud API Cost:** Running `TileServer GL`, `OSRM`, and `VROOM` 100% on-premise eliminated recurring commercial geocoding, matrix, and routing API bills across thousands of daily shipments.
-* **High-Capacity Fleet Optimization:** Capable of optimizing up to **200 heterogeneous vehicles and 1,000 delivery/pickup stops** in a single batch while enforcing real-world Mexican street topology, time windows, and driver rest regulations.
+| Architectural Layer | Technologies Used | Purpose in the Platform |
+| :--- | :--- | :--- |
+| **Client Visualization** | **MapLibre GL JS**, **Leaflet.js** | 60 FPS GPU-accelerated vector map rendering, interactive fleet polylines, markers, and heatmaps |
+| **Edge Proxy & Security** | **Nginx (Alpine)**, **Let's Encrypt / Certbot** | HTTP/2 multiplexing, TLS 1.3 termination, Protobuf compression, CORS control, and 30-day immutable caching |
+| **Vector & Raster Cartography** | **TileServer GL**, **OpenMapTiles (MBTiles / PBF)** | Self-hosted national map tile delivery supporting both WebGL vector streams and high-DPI raster fallback |
+| **Street Routing & Matrices** | **OSRM (Open Source Routing Machine)** | Sub-millisecond point-to-point routing and asymmetric $N \times M$ travel-time/distance matrices using real road topology |
+| **Combinatorial Optimization** | **VROOM (C++ Metaheuristic Engine)** | Multi-threaded CVRPTW fleet sequencing with capacities, skills, time windows, meal breaks, and overnight stays |
+| **Infrastructure & Automation** | **Docker**, **Docker Compose**, **Linux Automation** | Reproducible air-gapped deployment, read-only geospatial data mounts, and automated health checks |
+
+---
+
+## 6. Operational Improvements & Measurable Impact
+
+- **$0/Month Third-Party Mapping & Routing Fees:** Replaced metered commercial mapping, distance-matrix, and routing APIs with 100% self-hosted infrastructure capable of handling unlimited internal queries.
+- **Over 80% Map Bandwidth Reduction:** Transitioning from raster PNG tile streams to compressed binary vector tiles with 30-day client caching slashed network egress and boosted map responsiveness to 60 FPS.
+- **Enterprise-Scale Route Planning:** Simultaneously optimizes up to **200 heterogeneous vehicles and 1,000 stops per batch**, cutting manual dispatch planning time while enforcing real street directions, capacities, time windows, and driver rest compliance.
+- **Zero External Vendor Bottlenecks:** Eliminated third-party rate limits and external outage risks during peak seasonal shipping waves.
+
+---
+
+[Back to Portfolio](../../index.md)

@@ -75,7 +75,7 @@ title: "Enterprise HR, Fleet Licensing & Document Compliance Platform"
     </div>
     <div class="project-meta-item full-width">
       <span class="project-meta-label">Domain</span>
-      <span class="project-meta-value">Workforce Lifecycle Management, Fleet Driver License Auditing, Cloud Document Vault &amp; Automated PDF Dossiers</span>
+      <span class="project-meta-value">Workforce Lifecycle Management, Fleet Driver License Auditing, Private Cloud Document Vault &amp; Automated PDF Dossiers</span>
     </div>
   </div>
   <div class="project-meta-item">
@@ -83,15 +83,14 @@ title: "Enterprise HR, Fleet Licensing & Document Compliance Platform"
     <div class="project-stack-list">
       <span class="tech-badge">.NET 8 Core (C#)</span>
       <span class="tech-badge">Blazor WebAssembly (PWA)</span>
-      <span class="tech-badge">Radzen.Blazor 5.0</span>
+      <span class="tech-badge">Radzen Blazor UI</span>
       <span class="tech-badge">ASP.NET Core 8 Web API</span>
       <span class="tech-badge">QuestPDF</span>
       <span class="tech-badge">SixLabors.ImageSharp</span>
-      <span class="tech-badge">Dapper &amp; Npgsql</span>
-      <span class="tech-badge">DbUp (PostgreSQL Migrations)</span>
-      <span class="tech-badge">PostgreSQL 16</span>
+      <span class="tech-badge">Dapper &amp; PostgreSQL 16</span>
+      <span class="tech-badge">DbUp Automated Migrations</span>
       <span class="tech-badge">Azure Blob Storage (SAS)</span>
-      <span class="tech-badge">xUnit &amp; WebApplicationFactory</span>
+      <span class="tech-badge">xUnit Integration Testing</span>
       <span class="tech-badge">Docker &amp; Nginx</span>
     </div>
   </div>
@@ -103,146 +102,143 @@ title: "Enterprise HR, Fleet Licensing & Document Compliance Platform"
 
 ## Executive Summary
 
-Logistics and transportation companies face strict regulatory and operational compliance requirements for their workforce: tracking multi-stage employee onboarding, auditing driver license expiration dates across active fleet operators, securing sensitive personal identification documents, and generating standardized employee dossiers (*Hojas de Vida*).
+Logistics and transportation companies operate under strict legal and operational compliance requirements for their workforce—especially federal fleet drivers. Managing multi-stage employee onboarding, monitoring commercial driver license expiration dates, protecting sensitive identity and payroll records, and assembling auditable employee dossiers (*Hojas de Vida*) manually across shared folders creates high regulatory risk.
 
-To centralize and automate these workflows at enterprise scale, I designed and built an **Enterprise Human Resources & Compliance Platform**: a 5-project **.NET 8** solution combining a **Blazor WebAssembly Progressive Web App (`HumanResource.WEB`)**, a **RESTful Backend API (`HumanResource.API`)**, a **Dapper + Azure Blob Storage Data Layer (`HumanResource.DAL`)**, a shared **Business Object Layer (`HumanResource.BOL`)**, and an **automated `xUnit` integration test suite (`HumanResource.Tests`)**. The platform features zero-touch **DbUp** SQL migrations, automatic **SixLabors.ImageSharp** dual-resolution portrait processing, time-limited **Azure Blob SAS** document links, and real-time **QuestPDF** dossier generation with clickable cloud verification links.
+To centralize and automate workforce governance, I architected and built an **Enterprise HR & Fleet Compliance Platform** in **.NET 8**. The containerized solution pairs an installable **Blazor WebAssembly Progressive Web App (PWA)** with an **ASP.NET Core 8 REST API**, **PostgreSQL 16** with automated **DbUp** schema migrations, **SixLabors.ImageSharp** portrait optimization, **Azure Blob Storage** ephemeral **SAS** document access, real-time **QuestPDF** vector dossier synthesis, and a **7-suite automated xUnit integration test harness**.
 
 ---
 
-## 1. System Architecture & 5-Project .NET 8 Topology
+## 1. Operational Problems Solved & Business Value
 
-The ecosystem is orchestrated via Docker Compose (`humanresource-net-v2`) separating the static Blazor WebAssembly SPA container (`humanresource-web-v2`), the .NET 8 API container (`humanresource-api-v2`), PostgreSQL 16 (`humanresource-db-v2`), Azure Blob Storage, and on-premise CIFS/Samba network volumes:
+### 1.1 Eliminating Incomplete Hiring & Onboarding Gaps
+Onboarding logistics personnel spans five required compliance areas: core employee profile, demographic details, Mexican government and fiscal identifiers (CURP, RFC, social security, housing fund), payroll/banking details, and mandatory legal documents. Rather than relying on manual HR spreadsheets, database-driven compliance checks continuously evaluate every active employee (automatically excluding archived departures) and surface exact missing steps and missing documents directly on the HR dashboard.
+
+### 1.2 Proactive Fleet Driver License Expiration Auditing
+Allowing a commercial fleet operator to drive with an expired federal license exposes the company to legal liability, fines, and insurance invalidation. Dedicated fleet licensing workflows continuously monitor active commercial licenses, highlight upcoming expirations in advance, and support controlled license renewals and deactivations.
+
+### 1.3 Zero-Exposure Private Document Vault
+Storing employee identification scans, contracts, and fiscal certificates on open file shares or public cloud URLs introduces severe privacy risks. All compliance files are stored in private **Azure Blob Storage** containers and accessed strictly through **ephemeral, read-only Shared Access Signature (SAS)** tokens minted dynamically per authenticated request.
+
+### 1.4 Sub-Second Auditable Employee Dossiers (*Hoja de Vida*)
+Preparing printable personnel files for corporate or regulatory audits used to require manually gathering photos, HR spreadsheets, and scanned documents. The platform generates clean vector **PDF dossiers** in memory on demand—embedding the optimized employee portrait, full compliance summary, and **clickable time-limited cloud links** next to every verified document so auditors can inspect original certificates directly from the PDF.
+
+### 1.5 Accent-Insensitive Workforce Search & Heavy Portrait Optimization
+- **Diacritic-Tolerant Search:** Leverages PostgreSQL's native accent-folding search (`unaccent`) so HR teams can find names like *Hernández*, *Gómez*, or *León* effortlessly regardless of accent marks.
+- **Automated Dual-Resolution Portraits:** Eliminates slow directory loading caused by raw multi-megabyte transparent PNG uploads by automatically archiving the master image while synthesizing a uniform, white-background `300x300` JPEG thumbnail for grids and PDF reports.
+
+---
+
+## 2. System Architecture
+
+The platform runs as a decoupled, containerized solution separating the static client-side PWA, stateless API, relational database, cloud vault, and local network storage:
 
 ```mermaid
-graph TB
-    subgraph CLIENT ["1. Blazor WebAssembly PWA (humanresource-web-v2 :86 / :443)"]
-        BlazorWASM["HumanResource.WEB (.NET 8 Blazor WASM + Radzen 5.0)<br/><i>Progressive Web App (service-worker.js) | Blazored.LocalStorage</i>"]
-        Modules["Operational Workflows<br/>• 4-Step Onboarding (Details, ID, Payroll, Documents)<br/>• Driver License Expiration Monitor<br/>• Missing Steps & Compliance Auditor<br/>• Departures & Archived Personnel"]
+flowchart TB
+    subgraph Client["1. Client Presentation Layer (Blazor WebAssembly PWA)"]
+        PWA["Installable Progressive Web App (.NET 8 WASM + Radzen UI)<br/>• Multi-Step Employee Onboarding & Departures<br/>• Fleet Driver License Expiration Monitor<br/>• Real-Time Missing Steps & Document Auditor"]
     end
 
-    subgraph API_CORE ["2. Core API & Automated Migrations (humanresource-api-v2 :5270)"]
-        Controllers["HumanResource.API (ASP.NET Core 8 Web API)<br/><i>Account, Employee, Document, Department, Departure, Item Controllers</i>"]
-        JwtSecurity["JWT Bearer Authentication (HS256)<br/><i>ASP.NET Core Identity + Role-Based Authorization</i>"]
-        DbUpEngine["DbUp PostgreSQL Migration Runner<br/><i>Executes Embedded Assembly SQL Scripts on Startup</i>"]
-        QuestPdfEngine["QuestPDF Vector Dossier Compiler<br/><i>Synthesizes Printable Hoja de Vida PDFs with Hyperlinked SAS Docs</i>"]
+    subgraph CoreAPI["2. Application API, Security & Document Synthesis"]
+        RestAPI["ASP.NET Core 8 REST API<br/>Role-Based Authorization & Stateless JWT Security"]
+        Migrator["Automated Startup Schema Migrator (DbUp)<br/>Transactional Embedded SQL Upgrades"]
+        PdfEngine["Vector PDF Dossier Engine (QuestPDF)<br/>On-Demand Hoja de Vida with Hyperlinked Evidence"]
     end
 
-    subgraph DAL_SERVICES ["3. Data Access & Media Processing (HumanResource.DAL)"]
-        DapperRepo["Dapper + Npgsql Repositories<br/><i>PostgreSQL Unaccent Full-Text Search & Stored Functions</i>"]
-        ImageSharpSvc["ImageUploader (SixLabors.ImageSharp)<br/><i>Raw PNG Upload + White-Canvas 300x300 JPEG (Q=80) Thumbnailer</i>"]
-        SasGenerator["Dynamic Azure Blob SAS Signer<br/><i>Generates Time-Limited Read-Only Document URLs on Demand</i>"]
-        ExcelExporter["ClosedXML Reporting Engine<br/><i>Generates Multi-Sheet Workforce & Compliance Excel Reports</i>"]
+    subgraph Services["3. Data Access, Media & Cloud Integration Layer"]
+        DataLayer["High-Speed Data Access (Dapper + PostgreSQL)<br/>Stored Compliance Functions & Accent-Insensitive Search"]
+        MediaPipe["Dual-Resolution Portrait Processor (ImageSharp)<br/>Archival Master + White-Canvas 300x300 JPEG Thumbnail"]
+        CloudSign["Dynamic Cloud SAS Signer & Excel Reporter<br/>Ephemeral Read-Only Document URLs & Compliance Exports"]
     end
 
-    subgraph STORAGE ["4. Hybrid Persistence & Cloud Storage"]
-        Postgres16[("humanresource-db-v2 (PostgreSQL 16)<br/><b>Port 5432 | unaccent Extension</b><br/>• employee, employee_details, identification, payroll<br/>• employee_departure, document, auditlog<br/>• Stored Functions (employee_get_resume, missing_steps)")]
-        AzureBlobs[("Azure Blob Storage (Cloud Vault)<br/><b>Containers: humanresource & resources</b><br/>• /Employee/Photo/{id}.png & _300x300.jpg<br/>• /employee/{id}/ Compliance Documents")]
-        SambaShare[("On-Premise CIFS / Samba Volume<br/><b>SMB v3.0 Network Mount</b><br/>• Local Network Document Exchange")]
+    subgraph Storage["4. Hybrid Persistence & Storage"]
+        Postgres[("PostgreSQL 16<br/>Workforce Ledger, Soft-Deleted Departures,<br/>Compliance Functions & Audit Logs")]
+        BlobVault[("Azure Blob Storage (Private Vault)<br/>Employee Portraits & Compliance Certificates")]
+        LanShare[("On-Premise Network File Share (SMB)<br/>Local Corporate Document Exchange")]
     end
 
-    BlazorWASM --> Modules
-    Modules -->|"HTTPS + JWT Bearer Header"| Controllers
-    Controllers <--> JwtSecurity
-    Controllers -->|"Startup Hook"| DbUpEngine
-    DbUpEngine -->|"Apply Schema Upgrades"| Postgres16
+    PWA -->|"HTTPS + JWT Bearer"| RestAPI
+    RestAPI -->|"Boot-Time Schema Verification"| Migrator
+    Migrator --> Postgres
 
-    Controllers -->|"GET /api/Employee/ResumePdf/{id}"| QuestPdfEngine
-    QuestPdfEngine -->|"Fetch Metadata & Sign SAS Links"| DapperRepo
-    QuestPdfEngine -->|"Download Portrait"| AzureBlobs
+    RestAPI --> PdfEngine
+    RestAPI --> DataLayer
+    RestAPI --> MediaPipe
+    RestAPI --> CloudSign
 
-    Controllers --> DapperRepo
-    Controllers --> ImageSharpSvc
-    Controllers --> SasGenerator
-    Controllers --> ExcelExporter
-
-    DapperRepo -->|"Parameterized SQL & Functions"| Postgres16
-    ImageSharpSvc -->|"Upload Original PNG + 300x300 JPG"| AzureBlobs
-    SasGenerator -->|"Sign BlobSasPermissions.Read"| AzureBlobs
-    Controllers -.->|"Mount /app/samba_recursos"| SambaShare
+    PdfEngine --> DataLayer
+    PdfEngine --> BlobVault
+    DataLayer --> Postgres
+    MediaPipe --> BlobVault
+    CloudSign --> BlobVault
+    RestAPI -.->|"Internal Network Exchange"| LanShare
 ```
 
 ---
 
-## 2. Deep-Dive: Engineering Innovations & Workflows
+## 3. On-Demand Auditable PDF Dossier Workflow
 
-### A. Multi-Stage Onboarding & Compliance Auditing (`MissingSteps` & `MissingDocuments`)
-Onboarding logistics personnel requires capturing four distinct data domains: **Core Profile (`Employee`)**, **Demographic Details (`EmployeeDetails`)**, **Official Government IDs (`EmployeeIdentification`: CURP, RFC, NSS, INFONAVIT)**, **Payroll & Banking (`EmployeePayroll`)**, and **Mandatory Digital Documents (`Document`)**.
-* To prevent incomplete hiring records from slipping into active operations, I engineered PostgreSQL stored functions (`employee_get_missing_steps()`, `employee_get_missing_steps_byid(@_employeeid)`, and `DocumentGetAllMissingByID`) that evaluate every active employee (`LEFT JOIN employee_departure d ON e.employeeid = d.employeeid WHERE d.employeeid IS NULL`) and return real-time completion checklists to the Blazor dashboard.
-* **Driver License Expiration Auditing:** Dedicated endpoints and Blazor views (`LicenseShowAll`, `LicenseExpiringSoon`, `LicenseAdd`, `LicenseDeactivate`) track commercial driver licenses across the fleet, alerting HR before an operator's license expires.
-
-### B. Dual-Resolution Portrait Pipeline (`SixLabors.ImageSharp` + Azure Blob Storage)
-Employee ID photos uploaded during onboarding are often multi-megabyte PNGs with transparent or inconsistent backgrounds, which slow down directory grids and PDF generation.
-* In `ImageUploader.cs`, every uploaded portrait undergoes an automated two-stage in-memory pipeline using **SixLabors.ImageSharp**:
-  1. **Archival Master Upload:** Streams the raw byte array to Azure Blob Storage at `Employee/Photo/{EmployeeID}.png` (`image/png`).
-  2. **White-Canvas Thumbnail Synthesis:** Loads the image into memory, composites transparent pixels over a solid white background (`ctx.BackgroundColor(Color.White)` to prevent black artifacts during JPEG conversion), center-crops to `300x300` (`ResizeMode.Crop`), encodes with `JpegEncoder { Quality = 80 }`, and uploads `Employee/Photo/{EmployeeID}_300x300.jpg` (`image/jpeg`).
-
-### C. Vector PDF Dossier Generation with Hyperlinked Cloud Evidence (`QuestPDF`)
-Instead of relying on slow HTML-to-PDF browser wrappers, `EmployeeController` uses **QuestPDF (`2026.6.1`)** to compile structured *Hoja de Vida* employee dossiers in milliseconds:
-* Queries PostgreSQL stored functions (`employee_get_resume`) alongside the employee's uploaded digital documents (`DAL.Document.DocumentGetAllByEmployee(id)`).
-* Dynamically generates time-limited **Azure Blob SAS URLs** for each verified document (`doc.Exist == true`) and embeds them directly into the PDF checklist table using `cell.Hyperlink(sasUrl)`, allowing auditors viewing the PDF to open original cloud certificates with a single click.
+Generating a complete employee compliance dossier combines relational data, optimized media, dynamic cryptographic cloud signing, and pure-memory vector rendering:
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Auditor as HR Auditor (Blazor WASM PWA)
-    participant API as EmployeeController (.NET 8 API)
-    participant DAL as HumanResource.DAL (Dapper)
+    actor Auditor as HR Manager / Compliance Auditor
+    participant PWA as Blazor WASM Portal
+    participant API as HR REST API (.NET 8)
     participant PG as PostgreSQL 16
-    participant Azure as Azure Blob Storage
-    participant PDF as QuestPDF Engine
+    participant Blob as Azure Blob Storage (Private)
+    participant PDF as QuestPDF Vector Engine
 
-    Auditor->>API: GET /api/Employee/ResumePdf/{employeeId} (JWT Bearer)
-    API->>DAL: EmployeeGetResume(employeeId) and DocumentGetAllByEmployee(employeeId)
-    DAL->>PG: SELECT * FROM employee_get_resume(@_employeeid)
-    PG-->>DAL: Return Consolidated Profile, ID, Payroll and Compliance Flags
-    DAL-->>API: Return EmployeeResumeViewModel + Document List
+    Auditor->>PWA: Requests Printable Employee Dossier (Hoja de Vida)
+    PWA->>API: Sends Authenticated Dossier Request (JWT Bearer)
+    API->>PG: Fetches Consolidated Profile, IDs, Payroll & Document Status
+    PG-->>API: Returns Active Workforce Record & Verified Document Flags
 
-    API->>Azure: Download Employee/Photo/{employeeId}_300x300.jpg
-    Azure-->>API: Return Optimized 300x300 Portrait Bytes
+    API->>Blob: Retrieves Optimized 300x300 Portrait Thumbnail
+    Blob-->>API: Returns Compact JPEG Bytes
 
-    loop For Each Uploaded Compliance Document
-        API->>API: Sign Read-Only Azure Blob SAS Token (BlobSasBuilder)
+    loop For Every Verified Compliance Document
+        API->>API: Signs Ephemeral Read-Only Azure SAS Verification Link
     end
 
-    Note over API,PDF: In-Memory Vector PDF Compilation
-    API->>PDF: Compose Header, Portrait, Demographic Grid, Payroll and Hyperlinked Checklist
-    PDF-->>API: Return Compiled PDF Byte Stream
-    API-->>Auditor: Return application/pdf File Stream
+    Note over API,PDF: Pure In-Memory Vector PDF Composition
+    API->>PDF: Renders Header, Portrait, Profile Grid & Clickable Evidence Table
+    PDF-->>API: Streams Compiled Vector PDF
+    API-->>PWA: Delivers Printable PDF File
+    PWA-->>Auditor: Opens Dossier with One-Click Cloud Document Verification
 ```
 
-### D. Accent-Insensitive Search & Zero-Touch DbUp Migrations
-* **Accent-Insensitive PostgreSQL Search:** Mexican names and addresses frequently contain diacritics (*Hernández*, *Gómez*, *León*). `EmployeeSearch` leverages PostgreSQL's `unaccent` extension combined with `ILIKE` so operators can search seamlessly regardless of accent marks:
-  ```sql
-  SELECT e.employeeid, e.employeename, e.lastname, e.birthdate, e.phonenumber, e.address, e.maritalstatus, e.gender
-  FROM employee e
-  LEFT JOIN employee_departure d ON e.employeeid = d.employeeid
-  WHERE d.employeeid IS NULL AND (
-      e.employeeid LIKE @_query OR
-      unaccent(e.employeename || ' ' || e.lastname) ILIKE unaccent(@_query) OR
-      e.phonenumber LIKE @_query
-  );
-  ```
-* **Automated DbUp Migrations (`Program.cs`):** SQL migration scripts inside `HumanResource.API/Scripts/*.sql` are compiled as `EmbeddedResource` artifacts. On application startup, **DbUp (`dbup-postgresql`)** inspects the target PostgreSQL schema and applies pending migrations transactionally before Kestrel begins accepting traffic.
-* **Automated Functional & Integration Testing (`HumanResource.Tests`):** Built with **xUnit (`2.6.2`)** and `Microsoft.AspNetCore.Mvc.Testing` (`WebApplicationFactory`), executing 7 end-to-end test suites (`ApiEndpointsIntegrationTests`, `AccountFunctionalTests`, `DepartmentFunctionalTests`, `DocumentFunctionalTests`, `EmployeeLicenseFunctionalTests`, `EmployeeReportFunctionalTests`, and `EmployeeSearchFunctionalTests`).
+---
+
+## 4. Infrastructure, Security & Quality Assurance
+
+- **Containerized Multi-Tier Topology:** Orchestrated via Docker Compose isolating the Nginx-served Blazor WebAssembly static bundle, the .NET 8 API runtime, and PostgreSQL 16 within a dedicated private bridge network, alongside controlled integration with an on-premise SMB network volume for local document exchange.
+- **Zero-Touch Database Migrations:** Embedded SQL upgrade scripts execute automatically and transactionally via **DbUp** before the API begins serving traffic, eliminating manual schema drift across staging and production deployments.
+- **Role-Based Stateless Security:** Enforces JWT Bearer authentication with role-based authorization across sensitive payroll, personal identification, departure, and compliance modules.
+- **Continuous Regression Testing:** Includes an automated **7-suite xUnit + WebApplicationFactory integration test harness** validating authentication flows, department administration, document compliance rules, fleet license expiration logic, executive reporting, and accent-insensitive employee search before release.
 
 ---
 
-## 3. Architecture & Component Matrix
+## 5. Technology Stack
 
-| Component / Project | Technology | Port / Role | Core Responsibilities |
-| :--- | :--- | :---: | :--- |
-| **`HumanResource.WEB`** | .NET 8 Blazor WebAssembly + Radzen 5.0 + Nginx | `86` / `443` | Offline-ready PWA (`service-worker.js`), onboarding wizard, license & compliance dashboards |
-| **`HumanResource.API`** | ASP.NET Core 8 Web API + Identity + QuestPDF | `5270:8080` | JWT (`HS256`) auth, REST controllers, QuestPDF resume synthesis, DbUp auto-migration |
-| **`HumanResource.DAL`** | Dapper + Npgsql + ImageSharp + ClosedXML | *Data Layer* | Stored function execution, `unaccent` search, `300x300` JPEG thumbnailing, Excel exports |
-| **`HumanResource.BOL`** | .NET 8 Class Library | *Domain Layer* | Entities (`Employee`, `Document`, `Departure`), DTOs, Mexican state enums & compliance helpers |
-| **`HumanResource.Tests`** | xUnit + `Microsoft.AspNetCore.Mvc.Testing` | *Test Suite* | 7 automated functional and integration test suites validating API contracts and business rules |
-| **`humanresource-db-v2`** | PostgreSQL 16 | `5432:5432` | Relational HR ledger, departure soft-deletion filtering, stored procedures & audit logs |
+| Architectural Layer | Technologies Used | Purpose in the Platform |
+| :--- | :--- | :--- |
+| **Client Web App** | **.NET 8 Blazor WebAssembly (PWA)**, **Radzen Blazor** | Responsive, installable HR SPA with guided onboarding and fleet compliance dashboards |
+| **Backend API & Security** | **ASP.NET Core 8 Web API**, **ASP.NET Core Identity**, **JWT Bearer** | Stateless role-based security, compliance endpoints, and audit logging |
+| **Data & Migrations** | **PostgreSQL 16**, **Dapper**, **DbUp** | Accent-insensitive search, compliance stored functions, and zero-touch schema migrations |
+| **Document & Image Engines** | **QuestPDF**, **SixLabors.ImageSharp**, **ClosedXML** | Sub-second vector PDF dossiers, dual-resolution portrait optimization, and Excel exports |
+| **Hybrid Storage & Cloud** | **Azure Blob Storage (SAS)**, **On-Premise SMB Share** | Private cloud vault with time-limited signed access plus local LAN document integration |
+| **Infrastructure & QA** | **Docker**, **Docker Compose**, **Nginx**, **xUnit** | Containerized deployment, TLS web hosting, and 7 automated integration test suites |
 
 ---
 
-## 4. Key Engineering Outcomes
+## 6. Operational Improvements & Measurable Impact
 
-* **100% Onboarding & License Visibility:** Automated missing-step and missing-document stored procedures eliminated manual HR audits and prevented drivers with expired licenses from being dispatched.
-* **Sub-Second Vector Dossier Generation:** Replacing legacy report builders with **QuestPDF** and pre-resized `300x300` **ImageSharp** thumbnails reduced *Hoja de Vida* PDF compilation time to milliseconds while keeping file sizes compact.
-* **Zero-Exposure Cloud Document Security:** Sensitive employee files remain private inside Azure Blob Storage and are accessed exclusively via ephemeral, read-only **SAS tokens** signed on demand.
-* **Continuous Regression Safety:** The 7-suite **xUnit + WebApplicationFactory** test harness verifies authentication, license expiration rules, document uploads, and search queries prior to deployment.
+- **100% Onboarding & Fleet License Visibility:** Automated missing-step and missing-document audits replaced manual HR checklist tracking and prevented fleet drivers with expired licenses from being dispatched.
+- **Sub-Second Vector Dossier Generation:** Replacing slow browser-based report builders with **QuestPDF** and pre-sized **ImageSharp** portraits reduced *Hoja de Vida* compilation to milliseconds with compact, print-ready output.
+- **Zero-Exposure Sensitive File Governance:** All personal identification and fiscal documents stay strictly private inside cloud storage, accessible only via short-lived, read-only SAS tokens.
+- **Predictable Releases & Regression Safety:** Startup **DbUp** migrations paired with **7 automated xUnit integration suites** ensured safe, repeatable database and API deployments.
+
+---
+
+[Back to Portfolio](../../index.md)

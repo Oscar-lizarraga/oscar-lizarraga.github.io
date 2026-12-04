@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Voyager Commercial ERP: Enterprise B2B Project & Cloud Manifest Platform"
+title: "Voyager Commercial ERP: Enterprise B2B Campaign & Cloud Manifest Platform"
 ---
 
 <style>
@@ -61,7 +61,7 @@ title: "Voyager Commercial ERP: Enterprise B2B Project & Cloud Manifest Platform
 }
 </style>
 
-# Voyager Commercial ERP: Enterprise B2B Project & Cloud Manifest Platform
+# Voyager Commercial ERP: Enterprise B2B Campaign & Cloud Manifest Platform
 
 <div class="project-meta-card">
   <div class="project-meta-grid">
@@ -75,7 +75,7 @@ title: "Voyager Commercial ERP: Enterprise B2B Project & Cloud Manifest Platform
     </div>
     <div class="project-meta-item full-width">
       <span class="project-meta-label">Domain</span>
-      <span class="project-meta-value">B2B Commercial Operations, Campaign Project Management &amp; Automated Cloud Manifest Provisioning</span>
+      <span class="project-meta-value">B2B Commercial Operations, Campaign Project Governance &amp; Automated Cloud Manifest Provisioning</span>
     </div>
   </div>
   <div class="project-meta-item">
@@ -83,14 +83,13 @@ title: "Voyager Commercial ERP: Enterprise B2B Project & Cloud Manifest Platform
     <div class="project-stack-list">
       <span class="tech-badge">.NET 8 Core (C#)</span>
       <span class="tech-badge">Blazor Interactive Server</span>
-      <span class="tech-badge">Radzen.Blazor UI</span>
-      <span class="tech-badge">ASP.NET Core Web API</span>
+      <span class="tech-badge">Radzen Blazor UI</span>
+      <span class="tech-badge">ASP.NET Core 8 Web API</span>
       <span class="tech-badge">ASP.NET Core Identity (Bearer)</span>
-      <span class="tech-badge">Dapper 2.1 &amp; Npgsql</span>
-      <span class="tech-badge">Entity Framework Core</span>
-      <span class="tech-badge">PostgreSQL 16 Alpine</span>
-      <span class="tech-badge">ClosedXML (OpenXML)</span>
-      <span class="tech-badge">Microsoft Graph API (SharePoint)</span>
+      <span class="tech-badge">Dapper &amp; Entity Framework Core</span>
+      <span class="tech-badge">PostgreSQL 16 (JSONB)</span>
+      <span class="tech-badge">ClosedXML (In-Memory OpenXML)</span>
+      <span class="tech-badge">Microsoft Graph API &amp; Entra ID</span>
       <span class="tech-badge">Docker &amp; Nginx</span>
     </div>
   </div>
@@ -102,138 +101,138 @@ title: "Voyager Commercial ERP: Enterprise B2B Project & Cloud Manifest Platform
 
 ## Executive Summary
 
-In B2B logistics and distribution, every operational campaign begins in the commercial department: defining corporate clients, brands, authorized service levels, delivery schedules, suppliers, and commercial agents. Manually translating commercial agreements into operational logistics templates often leads to disconnected spreadsheets, missing project identifiers, and delayed warehouse onboarding.
+In B2B logistics and distribution, every nationwide shipping campaign begins in the commercial department—defining corporate clients, brands, authorized service levels, delivery schedules, suppliers, retail destinations, and account executives. When commercial agreements are translated into operational spreadsheets manually, organizations face mismatched project identifiers, broken handoffs over email, and delayed warehouse onboarding.
 
-To bridge commercial sales and warehouse execution across nationwide operations, I architected and built **Voyager Commercial App**: a containerized 4-layer **.NET 8** enterprise platform (`Commercial.WEB`, `Commercial.API`, `Commercial.DAL`, `Commercial.BOL`) backed by **PostgreSQL 16** and **Microsoft Graph API (SharePoint)**. When a commercial executive registers a new campaign project, the system atomically persists the relational and `JSONB` payload in PostgreSQL, dynamically synthesizes an OpenXML Excel manifest (`.xlsx`) in memory with embedded internal metadata, authenticates against **Microsoft Entra ID (OAuth2 `client_credentials`)**, and provisions the workbook directly into the corporate SharePoint drive to trigger downstream logistics ETL pipelines.
+To connect commercial sales directly to downstream warehouse execution, I architected and built **Voyager Commercial ERP**: a containerized, 4-layer **.NET 8** enterprise platform backed by **PostgreSQL 16** and **Microsoft SharePoint (Graph API)**. The moment a commercial executive registers a new campaign, the platform atomically persists the full relational and `JSONB` campaign structure, synthesizes a standardized Excel manifest entirely in memory with embedded machine-readable metadata, authenticates via **Microsoft Entra ID (OAuth2)**, and publishes the workbook straight into the corporate SharePoint workspace—automatically feeding downstream logistics ETL pipelines.
 
 ---
 
-## 1. Multi-Layered .NET 8 Solution Architecture
+## 1. Operational Problems Solved & Business Value
 
-The solution (`Commercial.sln`) strictly enforces separation of concerns across four projects orchestrated inside a 3-container Docker Compose topology (`commercial-web`, `commercial-api`, `commercial-db`):
+### 1.1 Closing the Gap Between Commercial Sales & Logistics Execution
+Previously, commercial executives configured client agreements separately from warehouse operations, emailing ad-hoc Excel files that frequently lacked canonical project codes or authorized service metadata. Voyager turns campaign registration into a single atomic workflow: generating the official project identifier and provisioning the standardized operational manifest automatically in cloud storage.
+
+### 1.2 Centralized B2B Master Data Governance
+Fragmented spreadsheets across clients, brands, retail destinations, suppliers, and commercial agents create inconsistent reporting and billing disputes. The platform unifies seven operational modules (**Campaign Projects**, **Corporate Clients**, **Brands**, **Suppliers**, **Commercial Agents**, **Retail Stores**, and **Executive Reports**) behind a single source of truth with strict relational integrity.
+
+### 1.3 Machine-Readable Cloud Manifests Without Manual Formatting
+Downstream automated logistics pipelines need structured metadata—client, brand, campaign code, schedule type, and authorized service tier—embedded reliably inside every workbook. Voyager constructs clean OpenXML workbooks purely in RAM and injects structured metadata directly into the document's internal OpenXML properties so both human coordinators and automated ingestion workers read the exact same canonical specification.
+
+### 1.4 Full User Attribution & High-Speed Historical Reporting
+Every write operation attributes changes directly to the authenticated user's cryptographic token claim, guaranteeing immutable audit trails across campaign status transitions. Meanwhile, server-side paginated querying inside PostgreSQL keeps multi-criteria filtering, sorting, and search responsive even across large multi-year campaign histories.
+
+---
+
+## 2. Four-Layer System Architecture
+
+The platform enforces clean separation of concerns across Presentation, REST API & Identity, Data Access & Cloud Provisioning, and Persistence layers running inside an isolated multi-container Docker Compose topology:
 
 ```mermaid
-graph TB
-    subgraph PRESENTATION ["1. Presentation Layer (commercial-web :5181)"]
-        NginxWeb["Embedded Nginx Proxy (Port 80)<br/><i>WebSocket Upgrade Headers</i>"]
-        BlazorServer["Commercial.WEB (.NET 8 Blazor Interactive Server)<br/><i>Radzen.Blazor Components | SignalR Circuits</i><br/>• Modules: Project, Client, Brand, Supplier, Agent, Store, Report"]
+flowchart TB
+    subgraph Presentation["1. Presentation Layer (Interactive Web Portal)"]
+        Proxy["Embedded Reverse Proxy (Nginx)<br/>WebSocket & SignalR Circuit Persistence"]
+        BlazorUI["Blazor Interactive Server (.NET 8 + Radzen UI)<br/>• 7 B2B Modules: Projects, Clients, Brands, Suppliers, Agents, Stores & Reports<br/>• Server-Side Paginated Grids & Real-Time Validation"]
     end
 
-    subgraph API_LAYER ["2. REST API & Security Layer (commercial-api :5279)"]
-        RestControllers["Commercial.API (ASP.NET Core 8 Web API)<br/><i>11 Domain Controllers + Swagger OpenAPI</i>"]
-        IdentityAuth["ASP.NET Core Identity (IdentityConstants.BearerScheme)<br/><i>MapIdentityApi (/login, /register, /refresh) + Claim Attribution</i>"]
+    subgraph SecurityAPI["2. Application API & Identity Layer"]
+        RestAPI["RESTful Domain API (ASP.NET Core 8)<br/>OpenAPI Specification & Claim-Based Authorization"]
+        Identity["Stateless Identity Provider<br/>ASP.NET Core Identity Bearer Tokens & Role Governance"]
     end
 
-    subgraph DAL_BOL ["3. Data Access & Business Layers (Commercial.DAL & BOL)"]
-        DapperEngine["Dapper 2.1 + Npgsql Stored Function Executor<br/><i>project_get_by_filters_v6 | project_create(@userid, @details::jsonb)</i>"]
-        ClosedXmlEngine["ClosedXML In-Memory Workbook Generator<br/><i>Synthesizes Datos sheet + OpenXML Properties.Comments JSON</i>"]
-        GraphService["SharepointServices (OAuth2 + Microsoft Graph v1.0)<br/><i>Entra ID Token Acquisition & PUT /drive/items/content</i>"]
-        ExcelLogger["OpenXML Audit Fallback (Helpers/Log.cs)<br/><i>Structured Exception Telemetry in ErrorLog.xlsx</i>"]
+    subgraph DomainData["3. Data Access, Document & Cloud Integration Layer"]
+        DataAccess["Hybrid Data Access Engine<br/>• Dapper + PostgreSQL Stored Functions (High-Speed Read/Write)<br/>• EF Core Dedicated to Identity & Security Store"]
+        ManifestGen["Zero-Disk OpenXML Manifest Synthesizer (ClosedXML)<br/>In-Memory Workbook Creation & Embedded JSON Metadata"]
+        CloudSync["Enterprise Cloud Connector<br/>Microsoft Entra ID (OAuth2) & Microsoft Graph API"]
     end
 
-    subgraph PERSISTENCE ["4. Persistence & Enterprise Cloud"]
-        Postgres16[("commercial-db (PostgreSQL 16 Alpine)<br/><b>Port 5432 | pg_isready Healthcheck</b><br/>• Relational Catalogs & Status History<br/>• JSONB Project Specifications<br/>• EF Core Identity Tables")]
-        SharePointCloud[("Microsoft SharePoint & Entra ID<br/><b>graph.microsoft.com/v1.0</b><br/>• Corporate Group Drive Folder<br/>• Automated Manifest Provisioning")]
+    subgraph Persistence["4. Persistence & Enterprise Cloud"]
+        Postgres[("PostgreSQL 16<br/>• Normalized B2B Catalogs & Status History<br/>• Transactional JSONB Campaign Ingestion<br/>• Identity & Audit Store")]
+        SharePoint[("Microsoft SharePoint & Entra ID<br/>• Corporate Operational Document Drive<br/>• Upstream Trigger for Logistics ETL Pipelines")]
     end
 
-    NginxWeb -->|"HTTP Upgrade / WebSockets"| BlazorServer
-    BlazorServer -->|"Typed HttpClient + Bearer Token"| RestControllers
-    RestControllers <-->|"Validate Bearer & Extract User Claim"| IdentityAuth
-    IdentityAuth -->|"EF Core Identity Store"| Postgres16
+    Proxy -->|"WebSocket Upgrade"| BlazorUI
+    BlazorUI -->|"Authenticated API Requests"| RestAPI
+    RestAPI <-->|"Token Validation & User Claim Extraction"| Identity
+    Identity --> Postgres
 
-    RestControllers -->|"Invoke Async Static Repositories"| DapperEngine
-    DapperEngine -->|"Parameterized Stored Functions"| Postgres16
-    DapperEngine -->|"Trigger ProjectCreateFile"| ClosedXmlEngine
-    ClosedXmlEngine -->|"In-Memory Byte Array"| GraphService
-    GraphService -->|"1. POST /oauth2/v2.0/token"| SharePointCloud
-    GraphService -->|"2. PUT /{projectID}.xlsx:/content"| SharePointCloud
-    DapperEngine -.->|"Catch & Record Exceptions"| ExcelLogger
+    RestAPI --> DataAccess
+    DataAccess -->|"Atomic Stored Functions"| Postgres
+    DataAccess -->|"Trigger Manifest Creation"| ManifestGen
+    ManifestGen -->|"In-Memory Byte Stream"| CloudSync
+    CloudSync -->|"OAuth2 Token & Cloud Upload"| SharePoint
 ```
 
 ---
 
-## 2. Deep-Dive: Core Engineering Components
+## 3. Automated Campaign-to-SharePoint Provisioning Workflow
 
-### A. `Commercial.WEB` — Blazor Interactive Server with Embedded Nginx WebSocket Proxy
-* **SignalR Real-Time Interactivity:** Built on **.NET 8 Blazor Interactive Server** and **Radzen.Blazor**, delivering rich desktop-grade data grids, modal forms, and multi-criteria filtering without duplicating client-side state logic.
-* **Dual-Process Container Architecture (`Dockerfile` + `start.sh` + `nginx.conf`):**
-  * Inside `commercial-web`, a lightweight shell entrypoint (`start.sh`) launches an embedded **Nginx** instance in the background on port `80` while running `dotnet Commercial.WEB.dll` as the PID 1 foreground process.
-  * Nginx proxies traffic to Kestrel (`http://localhost:5181`) with explicit WebSocket upgrade headers (`proxy_set_header Upgrade $http_upgrade;` and `proxy_set_header Connection "upgrade";`), ensuring resilient Blazor SignalR connections across corporate firewalls.
-* **Domain Modules:** Dedicated Razor component suites for **Projects (`Project`)**, **Corporate Clients (`Client`)**, **Brands (`Brand`)**, **Suppliers (`Supplier`)**, **Commercial Agents (`Agent`)**, **Retail Stores (`Store`)**, and **Executive Reports (`Report`)**, coupled with a centralized query-string builder (`UrlBuilder.cs`).
-
-### B. `Commercial.API` — Hybrid Identity & Domain REST Controllers
-* **Dual Persistence Pattern (EF Core + Dapper):**
-  * Uses **Entity Framework Core 9 (`Npgsql.EntityFrameworkCore.PostgreSQL`)** exclusively for **ASP.NET Core Identity** (`ApplicationDbContext`, `IdentityUser`, `IdentityRole`) and automatic token endpoints (`app.MapIdentityApi<IdentityUser>()`).
-  * Uses **Identity Bearer Tokens (`IdentityConstants.BearerScheme`)** rather than manual cookie sessions, enabling clean stateless authentication between Blazor Server, Swagger UI, and external API consumers.
-* **Claim-Based Audit Attribution:** Write operations (`[HttpPost]`, `[HttpPut]`) decorated with `[Authorize]` extract the authenticated operator's identity directly from cryptographic token claims (`User.FindFirst(ClaimTypes.NameIdentifier)?.Value`) and pass `@_userid` down into PostgreSQL stored procedures for immutable audit trails.
-
-### C. `Commercial.DAL` — Stored Function Pipeline & In-Memory SharePoint Provisioning
-Rather than executing chatty ORM queries over the network, `Commercial.DAL` leverages **Dapper (`2.1.35`)** over raw `NpgsqlConnection` instances calling optimized PostgreSQL stored functions:
-
-1. **Server-Side Paginated Filtering (`project_get_by_filters_v6`):** Passes `@_top`, `@_skip`, `@_orderby`, `@_orderdirection`, `@_searchtext`, and `@_filter` directly to PostgreSQL, returning pre-joined `ProjectViewModel` projections in a single round-trip.
-2. **Atomic JSONB Project Creation (`project_create`):** Deserializes complex campaign hierarchies (`ProjectDetailDTO`: sender client, associated agents, recipient brand, schedule windows, and authorized service types) and executes:
-   ```sql
-   SELECT project_create(@_userid, @_details::jsonb);
-   ```
-   PostgreSQL atomically unpacks the `JSONB` document, inserts relational records, and returns the canonical generated `projectID` (e.g., `PR26-XXXX`).
-3. **Zero-Disk OpenXML Manifest Synthesis (`ClosedXML`):** Immediately after `project_create` returns the new `projectID`, `ProjectCreateFile` constructs an Excel workbook (`Datos` worksheet) in memory (`MemoryStream`) via `ClosedXML`:
-   * Populates structured project headers (`Proyecto ID`, `Campana`, `Usuarios`, `Servicio Autorizado`, `Fecha de entrega`, `Operadora`) with auto-adjusted column widths.
-   * Embeds a serialized JSON metadata dictionary (`_projectid`, `_campaign`, `_clientName`, `_brandName`, `_scheduleType`, `_serviceType`) directly into the OpenXML document properties (`workbook.Properties.Comments`, `Title`, `Author`, and `Content Status = Waiting`).
-4. **Automated Microsoft Graph v1.0 Upload (`SharepointServices.cs`):**
-   * Requests an OAuth2 `client_credentials` access token from Microsoft Entra ID (`https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token` with scope `https://graph.microsoft.com/.default`).
-   * Streams the in-memory Excel byte array via HTTP `PUT` to `https://graph.microsoft.com/v1.0/groups/{groupId}/drive/items/{folderId}:/{projectID}.xlsx:/content`, making the manifest immediately available to warehouse operators and the automated SharePoint ETL ingestion pipeline.
+When a commercial executive submits a new B2B campaign, transactional persistence and cloud document provisioning execute seamlessly in a single coordinated flow:
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Executive as Commercial Executive
-    participant Web as Commercial.WEB (Blazor Server)
-    participant API as Commercial.API (.NET 8)
-    participant DAL as Commercial.DAL (Dapper + ClosedXML)
-    participant PG as PostgreSQL 16 (commercial-db)
-    participant Entra as Microsoft Entra ID (OAuth2)
-    participant Graph as Microsoft Graph API (SharePoint)
+    participant Web as Blazor Interactive Portal
+    participant API as Enterprise REST API (.NET 8)
+    participant Data as Data & Document Layer
+    participant PG as PostgreSQL 16
+    participant Entra as Microsoft Entra ID
+    participant SharePoint as Microsoft SharePoint (Graph API)
 
-    Executive->>Web: Submit New Campaign Project Form
-    Web->>API: POST /api/Project (Bearer Token + Project JSON)
-    API->>API: Validate Bearer Token and Extract ClaimTypes.NameIdentifier
-    API->>DAL: ProjectCreate(project, userID)
-    DAL->>DAL: Deserialize ProjectDetailDTO (Sender, Agents, Brand, Schedule)
-    
-    DAL->>PG: SELECT project_create(@_userid, @_details as jsonb)
-    PG-->>DAL: Return Generated Canonical projectID
-    
-    Note over DAL: In-Memory OpenXML Synthesis (Zero Disk I/O)
-    DAL->>DAL: CreateExcelFile(ws Datos + OpenXML Properties.Comments JSON)
-    
-    DAL->>Entra: POST /oauth2/v2.0/token (grant_type=client_credentials)
-    Entra-->>DAL: Return OAuth2 Bearer access_token
-    
-    DAL->>Graph: PUT /v1.0/groups/{groupId}/drive/items/{folderId}/{projectID}.xlsx/content
-    Graph-->>DAL: HTTP 200/201 Created in Corporate SharePoint Drive
-    
-    DAL-->>API: Return True (Transaction and Cloud Provisioning Complete)
-    API-->>Web: HTTP 200 OK
-    Web-->>Executive: Display Confirmation and Project ID
+    Executive->>Web: Submits New B2B Campaign Configuration
+    Web->>API: Sends Authenticated Campaign Request (Bearer Token)
+    API->>API: Validates Token & Extracts Authenticated User Identity
+    API->>Data: Dispatches Transactional Campaign Creation
+
+    Data->>PG: Executes Atomic JSONB Ingestion & Relational Unpacking
+    PG-->>Data: Commits Campaign & Returns Canonical Project ID
+
+    Note over Data: Zero-Disk In-Memory OpenXML Synthesis (RAM Stream)
+    Data->>Data: Builds Formatted Excel Manifest & Embeds Internal Metadata
+
+    Data->>Entra: Requests OAuth2 Service Access Token (Client Credentials)
+    Entra-->>Data: Issues Scoped Microsoft Graph Token
+
+    Data->>SharePoint: Streams In-Memory Workbook to Corporate Operational Drive
+    SharePoint-->>Data: Confirms Cloud Provisioning (Ready for Warehouse & ETL)
+
+    Data-->>API: Returns Provisioning Confirmation
+    API-->>Web: Confirms Campaign Registration
+    Web-->>Executive: Displays Active Project ID & Status
 ```
 
 ---
 
-## 3. Container Topology & Specifications
+## 4. Infrastructure, Security & Architectural Highlights
 
-| Container / Layer | Technology | Exposed Port | Key Responsibilities |
-| :--- | :--- | :---: | :--- |
-| **`commercial-web`** | .NET 8 Blazor Server + Radzen + Nginx | `5181:80` | Interactive UI, SignalR WebSocket proxy, non-root `appuser` (`UID 1000`) execution |
-| **`commercial-api`** | ASP.NET Core 8 Web API + Identity | `5279:8080` | 11 REST controllers, Identity Bearer token issuing, Swagger OpenAPI |
-| **`Commercial.DAL`** | Dapper 2.1 + ClosedXML + Graph Client | *Library* | Parameterized PostgreSQL stored function calls, in-memory `.xlsx` generation, SharePoint sync |
-| **`Commercial.BOL`** | .NET 8 Class Library | *Library* | Domain entities (`Project`, `Client`, `Brand`, `Supplier`, `Agent`), Enums, DTOs & ViewModels |
-| **`commercial-db`** | PostgreSQL 16 Alpine | `5432:5432` | Relational persistence, `JSONB` project ingestion, `pg_isready` container healthchecks |
+- **Hybrid Persistence Strategy (Dapper + EF Core):** Rather than forcing a single data-access tool everywhere, the architecture uses **Entity Framework Core** strictly where it excels (ASP.NET Core Identity user/role management) while executing all operational queries and complex `JSONB` campaign inserts through **Dapper** and pre-compiled PostgreSQL stored functions—achieving sub-10ms query execution without ORM change-tracking overhead.
+- **Zero-Disk In-Memory Document Synthesis:** Constructing `.xlsx` manifests entirely inside memory streams and streaming raw bytes directly to Microsoft Graph eliminates temporary file cleanup, container disk bloat, and file-locking contention under concurrent usage.
+- **Resilient Real-Time WebSockets Across Corporate Networks:** Pairing **Blazor Interactive Server** with an embedded **Nginx** proxy configured for explicit HTTP-to-WebSocket upgrades keeps interactive SignalR sessions stable behind corporate firewalls.
+- **Hardened Container Execution:** Multi-stage Docker builds strip SDK tooling from final runtime images, run the web tier under an unprivileged non-root Linux user, enforce database readiness health checks before service startup, and isolate all services inside a private container bridge network.
+- **Stateless Bearer Security & Audit Accountability:** Cryptographically validated Bearer tokens provide consistent authentication across the web portal and external API clients while passing verified operator identities down into every transactional database mutation.
 
 ---
 
-## 4. Key Engineering Outcomes
+## 5. Technology Stack
 
-* **End-to-End Commercial-to-Logistics Automation:** Eliminated manual spreadsheet creation and email handoffs between sales executives and logistics coordinators by automatically provisioning metadata-tagged `.xlsx` manifests into SharePoint upon project creation.
-* **100% In-Memory Document Generation:** Synthesizing OpenXML workbooks in RAM (`MemoryStream`) and streaming bytes directly to Microsoft Graph API prevented container filesystem bloat and file-locking contention.
-* **High-Speed Hybrid Data Access:** Combining EF Core Identity for security management with Dapper + PostgreSQL stored functions (`JSONB` unpacking and server-side pagination) achieved clean maintainability and sub-10ms query execution.
-* **Hardened Container Execution:** Multi-stage Docker builds isolate SDK compilation from runtime images and execute the web workload under an unprivileged Linux user (`appuser`, `UID 1000`).
+| Architectural Layer | Technologies Used | Purpose in the Platform |
+| :--- | :--- | :--- |
+| **Web Presentation** | **.NET 8 Blazor Interactive Server**, **Radzen Blazor**, **SignalR** | Desktop-grade B2B grids, modal campaign workflows, and centralized server-side UI state |
+| **REST API & Auth** | **ASP.NET Core 8 Web API**, **ASP.NET Core Identity (Bearer)**, **OpenAPI** | Stateless authentication, claim-based user attribution, and structured domain APIs |
+| **Data Access Layer** | **Dapper**, **Npgsql**, **Entity Framework Core** | High-speed parameterized stored functions, `JSONB` unpacking, and Identity persistence |
+| **Document & Cloud Sync** | **ClosedXML (OpenXML)**, **Microsoft Graph API**, **Microsoft Entra ID** | Zero-disk Excel manifest generation with embedded metadata and automated SharePoint upload |
+| **Database Engine** | **PostgreSQL 16 (Alpine)** | Relational B2B catalogs, transactional `JSONB` payloads, and server-side paginated filtering |
+| **Infrastructure & Proxy** | **Docker**, **Docker Compose**, **Nginx** | Multi-stage hardened containers, non-root runtime, WebSocket proxying, and health checks |
+
+---
+
+## 6. Operational Improvements & Measurable Impact
+
+- **End-to-End Commercial-to-Logistics Automation:** Eliminated manual Excel template creation and email handoffs between sales executives and logistics coordinators, cutting campaign launch time from manual coordination to seconds.
+- **Seamless Downstream ETL Integration:** Every generated SharePoint manifest arrives pre-tagged with standardized headers and embedded metadata, ensuring clean ingestion by downstream warehouse and tracking pipelines.
+- **Zero Filesystem Contention:** 100% RAM-based OpenXML synthesis and cloud streaming eliminated disk I/O bottlenecks and temporary file buildup inside containers.
+- **Sub-10ms Server-Side Filtering:** Pushing multi-criteria search, sorting, and pagination into optimized PostgreSQL stored functions kept executive grids instantaneous across large campaign datasets.
+
+---
+
+[Back to Portfolio](../../index.md)

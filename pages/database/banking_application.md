@@ -234,16 +234,33 @@ To guarantee **zero data redundancy** and **strict referential integrity**, the 
 
 ---
 
-## 5. Security, Compliance & Executive Reporting Capabilities
+## 5. Infrastructure, Security & Technology Stack
 
-Beyond core banking transactions, the platform incorporates three architectural safeguards designed for enterprise operations:
+Beyond core banking workflows, the platform incorporates enterprise architectural safeguards built for auditability and consistent multi-environment deployment:
 
-1. **Database-Enforced Transactional Integrity**:
-   - External applications cannot execute arbitrary or ad-hoc queries against the banking tables. All financial reads, customer updates, and card authorizations are processed exclusively through pre-compiled database procedures, protecting the ledger against unauthorized manipulation and SQL injection attacks.
-2. **Distributed Containerized Deployment**:
-   - The relational database engine and the application services run in isolated Linux Docker containers linked across a private virtual network, allowing the institution to scale storage, enforce network-level firewalls, and replicate environments consistently across development and production.
-3. **Real-Time KPI Aggregation & Executive Spreadsheet Exports**:
-   - Management dashboards compute portfolio progress metrics directly inside the database engine and allow executives to export filtered operational records into formatted Excel workbooks generated entirely in memory for immediate financial auditing.
+- **Database-Enforced Transactional Integrity:** External applications cannot execute arbitrary or ad-hoc queries against core financial tables. All account reads, underwriting decisions, card authorizations, and ledger writes run exclusively through pre-compiled database procedures, protecting financial records against unauthorized manipulation and SQL injection.
+- **Distributed Containerized Infrastructure:** The relational database nodes and application services run inside isolated Linux Docker containers connected over a dedicated private virtual network, enabling network-level firewalling, storage scalability, and reproducible environments across development and production.
+- **Role-Segregated Access & Cardholder Verification:** Strictly separates administrative personnel, credit advisors, and digital banking customers using token-based authentication, audited underwriting attribution, and encrypted PIN validation for debit and credit operations.
+- **Real-Time KPI Aggregation & Executive Reporting:** Management dashboards calculate portfolio progress directly inside the database engine and synthesize filtered, formatted Excel audit workbooks entirely in memory.
+
+### Technology Stack
+
+| Architectural Layer | Technologies Used | Purpose in the Platform |
+| :--- | :--- | :--- |
+| **Web Channels** | **Blazor WebAssembly (.NET 8)** | Role-segregated portals for branch advisors, digital customers, and network administrators |
+| **Application & Risk API** | **ASP.NET Core 8 Web API**, **Role-Based Auth** | Credit classification integration, onboarding workflows, and card/ledger orchestration |
+| **Core Financial Database** | **Distributed Microsoft SQL Server (3NF)** | 12-entity normalized schema, ACID financial ledger, and pre-compiled stored procedures |
+| **Infrastructure & Isolation** | **Docker**, **Isolated Virtual Bridge Network** | Containerized distributed database deployment with strict network boundary isolation |
+| **Executive Analytics** | **Database KPI Aggregation**, **In-Memory OpenXML** | Real-time portfolio metrics and zero-disk Excel audit exports |
+
+---
+
+## 6. Operational Improvements & Business Impact
+
+- **Standardized Credit Origination:** Evaluating all prospects through 15 consistent socioeconomic and credit-bureau indicators reduced subjective underwriting variance across branches and lowered default exposure.
+- **Strict Compliance Separation:** Isolating unverified prospects from active customers eliminated regulatory and reporting contamination inside core checking and card ledgers.
+- **Full Financial & Physical Traceability:** Segregating inter-account wire transfers from security-code ATM cash withdrawals—while binding every withdrawal to a specific ATM's live cash vault—improved reconciliation accuracy and prevented branch ATM cash-outs.
+- **Audit-Ready Governance by Design:** Pre-compiled transactional rules and `1:1` underwriting-to-customer lineage guaranteed that every active account and card traces cleanly to a documented advisor approval.
 
 ---
 

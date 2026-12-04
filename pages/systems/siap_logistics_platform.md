@@ -75,23 +75,23 @@ title: "SIAP: Distributed Multi-Service Logistics & Last-Mile Delivery Platform"
     </div>
     <div class="project-meta-item full-width">
       <span class="project-meta-label">Domain</span>
-      <span class="project-meta-value">Supply Chain, Last-Mile Logistics, Multi-Carrier Dispatch &amp; Electronic Proof of Delivery (ePOD)</span>
+      <span class="project-meta-value">Enterprise Supply Chain, Last-Mile Logistics, Multi-Carrier Dispatch &amp; Automated Electronic Proof of Delivery (ePOD)</span>
     </div>
   </div>
   <div class="project-meta-item">
     <span class="project-meta-label">Technology Stack</span>
     <div class="project-stack-list">
       <span class="tech-badge">.NET 8 Core (C# / Dapper)</span>
-      <span class="tech-badge">Golang 1.22</span>
+      <span class="tech-badge">Go (Golang)</span>
       <span class="tech-badge">Python (Flask &amp; FastAPI)</span>
-      <span class="tech-badge">PostgreSQL 15</span>
+      <span class="tech-badge">PostgreSQL</span>
       <span class="tech-badge">Azure Cosmos DB</span>
-      <span class="tech-badge">MongoDB 7.0</span>
+      <span class="tech-badge">MongoDB</span>
       <span class="tech-badge">Azure Service Bus</span>
       <span class="tech-badge">Azure Blob Storage (SAS)</span>
-      <span class="tech-badge">Microsoft Entra ID (OAuth2)</span>
+      <span class="tech-badge">Microsoft Entra ID (SSO)</span>
       <span class="tech-badge">Playwright &amp; Headless Chromium</span>
-      <span class="tech-badge">Docker (16 Containers)</span>
+      <span class="tech-badge">Docker (16-Container Stack)</span>
       <span class="tech-badge">Nginx (Blue/Green)</span>
       <span class="tech-badge">Prometheus, Grafana &amp; Loki</span>
     </div>
@@ -104,275 +104,196 @@ title: "SIAP: Distributed Multi-Service Logistics & Last-Mile Delivery Platform"
 
 ## Executive Summary
 
-Enterprise last-mile logistics and parcel operations require real-time visibility across thousands of active shipments, asynchronous multi-carrier integration (DHL Express, FedEx, Estafeta), and immediate synthesis of legally binding digital delivery receipts (**ePOD - Electronic Proof of Delivery**). Field drivers operating the **Rigel** mobile app continuously submit GPS coordinates, 1 to 4 high-resolution delivery photos, and digital recipient signatures across variable cellular networks.
+Enterprise parcel and last-mile logistics operations must coordinate thousands of daily shipments across corporate warehouses, third-party carriers (DHL Express, FedEx, Estafeta), and proprietary delivery fleets—while producing legally auditable **Electronic Proofs of Delivery (ePOD)** within seconds of customer handover.
 
-To support nationwide operations without bottlenecks or downtime, I architected and engineered **SIAP** (*Sistema Integral de Administracion de Paqueteria*): a 16-container polyglot microservices ecosystem orchestrated on Docker (`siap-network`) and Microsoft Azure. The architecture decouples core transactional ERP operations (**.NET 8 Core**), 24/7 database Change Stream synchronization (**Golang 1.22**), ephemeral Blue/Green web portals (**Python / Flask**), and headless document/label synthesis (**FastAPI / Playwright / Chromium**) over a hybrid persistence layer (**PostgreSQL 15, Azure Cosmos DB, MongoDB 7.0, Azure Service Bus, and Azure Blob Storage**).
+To sustain nationwide growth without operational bottlenecks or deployment interruptions, I architected and engineered **SIAP** (*Sistema Integral de Administracion de Paqueteria*): a **16-container polyglot microservices ecosystem** combining **on-premise containerized compute** with **Microsoft Azure cloud services**. The platform decouples high-throughput ERP transactions (**.NET 8**), real-time mobile telemetry synchronization (**Go**), zero-downtime operational dashboards (**Python / Flask**), and headless PDF/label rendering (**FastAPI / Playwright / Chromium**) over a hybrid SQL/NoSQL and cloud-messaging backbone.
 
 ---
 
-## 1. System Architecture & 16-Container Topology
+## 1. Operational Problems Solved & Business Value
 
-The production environment runs 16 specialized containers isolated within a custom Docker bridge network (`siap-network`, `172.23.0.0/16`) with strict CPU and memory limits, fronted by an Nginx reverse proxy and Microsoft Entra ID (Azure AD) Single Sign-On.
+### 1.1 Eliminating Blocking Multi-Carrier Dispatch Bottlenecks
+Generating shipping labels against external carrier APIs synchronously during peak warehouse shifts causes thread exhaustion, timeouts, and inconsistent tracking states whenever a carrier experiences latency. SIAP decouples carrier dispatch through **asynchronous message queuing (Azure Service Bus)** and webhook confirmation, keeping warehouse operations responsive while preserving strict audit logs for any carrier rejection.
+
+### 1.2 Real-Time Synchronization Between Field Drivers & Core ERP
+Field drivers submit GPS check-ins, multi-angle delivery photos, and digital recipient signatures continuously across mobile networks. Without an event-driven bridge, dispatchers face stale delivery statuses and high cloud database query costs. A dedicated **24/7 Go Change Stream daemon** propagates every field event across analytical views, route monitors, and the relational PostgreSQL ledger in real time while running within a **64 MB RAM footprint**.
+
+### 1.3 Automated, Legally Binding ePOD Generation Without Blocking Drivers
+Compiling multi-photo delivery receipts into standardized PDFs on the same request path as driver check-ins creates slow mobile responses and lost uploads. SIAP separates mobile confirmation (**<200ms**) from background ePOD compilation: isolated headless rendering workers optimize raw evidence photos, synthesize clean 1-page Letter PDFs, upload them to cloud storage, and issue time-limited cryptographic access links (**Azure SAS**) in **under 2.4 seconds**.
+
+### 1.4 Zero-Downtime Releases During Live Dispatch Operations
+Logistics control towers run continuously; restarting web servers mid-shift drops operator sessions, aborts active report exports, and surfaces gateway errors. An **Ephemeral Blue/Green deployment strategy** with graceful connection draining and stateless session cookies enables daytime production releases with **0.00s cutover** and zero forced re-logins.
+
+### 1.5 High-Volume Thermal Label Printing & Evidence Optimization
+Batch warehouse printing of barcodes, QR codes, ZPL thermal sequences, and shipping labels—plus processing multi-megabyte field photos—can easily overwhelm a monolithic server. Dedicated, resource-bounded media and printing microservices isolate memory-intensive rendering behind strict concurrency limits and reactive thumbnail generation.
+
+---
+
+## 2. Distributed Polyglot Microservices Architecture
+
+SIAP applies the right runtime to each workload—compiled **.NET 8** for relational ERP governance, native **Go** for low-footprint 24/7 stream processing, and **Python** for operational portals, AI tooling, and headless document synthesis:
 
 ```mermaid
-graph TB
-    subgraph CLIENTS ["1. Edge & Client Layer"]
-        AppRigel["Rigel Driver Mobile App<br/><i>.NET MAUI Blazor Hybrid / Flutter</i>"]
-        WebUsers["Operations & Dispatch Web UI<br/><i>Browser + network_resilience.js</i>"]
-        ExternalAPI["External Carriers & Webhooks<br/><i>DHL MyDHL API / REST Consumers</i>"]
+flowchart TB
+    subgraph Clients["1. Client & Integration Channels"]
+        MobileApp["Field Driver Mobile App<br/>GPS Check-Ins, Evidence Photos & Signatures"]
+        OpsWeb["Operations & Dispatch Portal<br/>Live Fleet Monitor, Route Audits & Reports"]
+        Carriers["External Carrier Networks<br/>DHL Express, FedEx, Estafeta & Webhooks"]
     end
 
-    subgraph GATEWAY ["2. Ingress, TLS & Corporate SSO"]
-        Nginx["siap-nginx-proxy (Nginx Alpine)<br/><i>Ports 80 / 443 / 5000 | Dynamic Upstream</i>"]
-        OAuth2["oauth2-proxy (OIDC v2.0)<br/><i>Microsoft Entra ID (Azure AD) SSO</i>"]
-        Certbot["siap-certbot<br/><i>Automated 12h Let's Encrypt Renewal</i>"]
+    subgraph Edge["2. Edge Gateway, TLS & Corporate Identity"]
+        Gateway["Nginx Reverse Proxy & API Gateway<br/>TLS Termination, Rate Limiting & Blue/Green Routing"]
+        SSO["Corporate SSO Gateway (OIDC)<br/>Microsoft Entra ID Single Sign-On & Auto-TLS"]
     end
 
-    subgraph BACKEND ["3. Polyglot Microservices Layer"]
-        DotNetAPI["siap-api-service (.NET 8 Core / Dapper)<br/><b>Port 5059:8080 | 400MB Limit</b><br/>• Shipments, Batches & Project Validation<br/>• Multi-Carrier Service Bus Producer<br/>• Real-time SSE Batch Progress"]
-        
-        GoSync["siap-rigel-to-packagelog (Golang 1.22)<br/><b>24/7 Native Daemon | 64MB Limit</b><br/>• Cosmos DB Change Stream Consumer<br/>• 7-Stage Sync Pipeline & CTE Updater<br/>• Atomic EpodTasks Producer"]
-        
-        VisorBlueGreen["siap-visor-web (Blue :5001 / Green :5003)<br/><b>Python 3.9 / Flask | 600MB Limit</b><br/>• Ephemeral Zero-Downtime Portal<br/>• Fleet Monitor, Odometer & Route Audit<br/>• SIAP AI Tool Gateway (/api/ai/*)"]
-        
-        EpodWorker["siap-epod-worker (Standalone Worker)<br/><b>Python / Headless Chromium | 450MB Limit</b><br/>• Atomic Queue Consumer (EpodTasks)<br/>• Lanczos Image Resampling + Base64<br/>• Letter PDF Synthesis & 1-Year SAS"]
-        
-        PrintService["siap-print-service (FastAPI / Playwright)<br/><b>Port 8000 | Semaphore(10) | 400MB Limit</b><br/>• Code128, QR, ZPL & Vector PDF Labels"]
-
-        AuxWorkers["siap-evidence-thumbnailer & backup-service<br/><b>Python / Restic | 256MB & 200MB Limits</b><br/>• 300x300 JPEG Thumbnailing<br/>• Encrypted Restic Cloud Snapshots"]
+    subgraph Services["3. Polyglot Microservices Layer (Resource-Bounded Containers)"]
+        CoreAPI["Core Logistics ERP Service (.NET 8 / Dapper)<br/>• Shipments, Tracking Guides & Batch SSE Progress<br/>• Asynchronous Multi-Carrier Queue Producer"]
+        StreamDaemon["Real-Time Telemetry Sync Daemon (Go | 64 MB RAM)<br/>• 24/7 Change Stream Consumer with Checkpointing<br/>• 7-Stage Event Pipeline & Atomic Relational Updates"]
+        OpsPortal["Zero-Downtime Operations Portal (Python / Flask)<br/>• Ephemeral Blue/Green Active-Standby Nodes<br/>• Fleet Telemetry, Odometer Audit & AI Tool Gateway"]
+        DocWorkers["Async Document & Media Workers (Python / FastAPI / Chromium)<br/>• Dedicated ePOD PDF Compiler (Atomic Queue)<br/>• Concurrency-Capped Thermal/Vector Label Engine<br/>• Reactive Evidence Thumbnail Optimizer"]
     end
 
-    subgraph PERSISTENCE ["4. Hybrid Persistence & Azure Cloud"]
-        Postgres[("siap-db (PostgreSQL 15 Alpine)<br/><b>Port 5432 | 450MB Limit</b><br/>• shipment.shipment, guide, package<br/>• catalog, auth & audit.errorlog")]
-        
-        CosmosDB[("Azure Cosmos DB (Mongo API)<br/><b>rigel.Movements & Users</b><br/>• Real-time Change Streams<br/>• 1-RU Partition Key Lookups")]
-        
-        MongoQueue[("MongoDB 7.0 (packagelog)<br/><b>Operational Store & Queues</b><br/>• EpodTasks (Atomic Queue)<br/>• Guides, GuidesMetrics, Routes<br/>• Leases (resumeToken) & ErrorLogs (DLQ)")]
-        
-        AzureCloud[("Azure Blob Storage & Service Bus<br/><b>Cloud Storage & AMQP Messaging</b><br/>• /evidences/, /epod/, /resources/guide/<br/>• dhl-queue & queue-thumbnails")]
+    subgraph Persistence["4. Hybrid Persistence & Cloud Messaging"]
+        Postgres[("PostgreSQL (ACID Ledger)<br/>Shipments, Guides, Packages, Catalogs & Audits")]
+        Cosmos[("Azure Cosmos DB<br/>Mobile Field Telemetry & Real-Time Change Streams")]
+        Mongo[("MongoDB Operational Store<br/>Atomic Task Queues, Live Routes, Metrics & DLQ")]
+        AzureCloud[("Azure Blob Storage & Service Bus<br/>Evidence Vault, Signed ePOD PDFs & Carrier Queues")]
     end
 
-    AppRigel -->|"1. Check-in, GPS, 1-4 Photos & Signature"| CosmosDB
-    WebUsers -->|"HTTPS"| Nginx
-    ExternalAPI -->|"Webhook / HTTPS"| Nginx
-    Nginx <-->|"OIDC Auth Check"| OAuth2
+    MobileApp -->|"Field Deliveries & Telemetry"| Cosmos
+    OpsWeb -->|"HTTPS"| Gateway
+    Carriers <-->|"Async Dispatch & Webhooks"| Gateway
+    Gateway <-->|"Corporate Identity Verification"| SSO
 
-    Nginx -->|"Proxy /api/v1/*"| DotNetAPI
-    Nginx -->|"Blue/Green Upstream"| VisorBlueGreen
-    Nginx -->|"Proxy /api/print/*"| PrintService
+    Gateway --> CoreAPI
+    Gateway --> OpsPortal
+    Gateway --> DocWorkers
 
-    CosmosDB -.->|"Real-time Change Stream"| GoSync
-    GoSync -->|"Stage 1-3, 5-7: Upsert Tasks & Routes"| MongoQueue
-    GoSync -->|"Stage 4: Atomic CTE Status Sync"| Postgres
+    Cosmos -.->|"Real-Time Change Stream"| StreamDaemon
+    StreamDaemon -->|"Atomic Status Synchronization"| Postgres
+    StreamDaemon -->|"Routes, Metrics & ePOD Jobs"| Mongo
 
-    EpodWorker -->|"Atomic Lock (PENDING -> PROCESSING)"| MongoQueue
-    EpodWorker -->|"GET /epod-details (Validate ProjectId)"| DotNetAPI
-    EpodWorker -->|"Fetch Photos & Upload SAS PDF"| AzureCloud
+    DocWorkers -->|"Atomic Job Locking & Recovery"| Mongo
+    DocWorkers -->|"Validate Shipment Metadata"| CoreAPI
+    DocWorkers -->|"Optimize Photos & Sign ePOD PDFs"| AzureCloud
 
-    DotNetAPI -->|"Dapper ACID Queries"| Postgres
-    DotNetAPI -->|"AMQP Publish (dhl-queue)"| AzureCloud
-    DotNetAPI -->|"POST /api/print/etiqueta"| PrintService
-    PrintService -->|"Store ZPL/PDF Labels"| AzureCloud
+    CoreAPI -->|"Transactional Queries"| Postgres
+    CoreAPI -->|"Publish Carrier Jobs"| AzureCloud
+    CoreAPI -->|"Trigger Shipping Labels"| DocWorkers
 ```
 
 ---
 
-## 2. Deep-Dive: Core Microservices & Engineering Specifications
+## 3. Core Architectural Workflows
 
-### A. `siap-api-service` — Enterprise ERP Core & Carrier Dispatcher (.NET 8 Core / C#)
-* **High-Speed Relational Data Layer:** Built on **.NET 8 Core**, **Dapper**, and **Npgsql** against PostgreSQL 15 (`siap-db`). Uses explicit multi-schema isolation (`shipment.shipment`, `shipment.guide`, `shipment.package`, `catalog`, `auth`, and `audit.errorlog`) to execute sub-millisecond queries without EF Core change-tracking overhead.
-* **Decoupled Multi-Carrier Dispatch (`CourierIntegrationDispatcher.cs`):**
-  * When an operator generates or prints a carrier guide (DHL Express, FedEx, Estafeta), the API constructs the canonical shipment contract directly from PostgreSQL (`BuildDHLPayloadFromDbAsync`) and publishes it asynchronously over AMQP to **Azure Service Bus (`dhl-queue`)** via `Azure.Messaging.ServiceBus`.
-  * By decoupling carrier API calls from synchronous HTTP threads—and removing legacy redundant writes to Cosmos DB—guide creation latency and Cosmos DB RU consumption were significantly reduced.
-  * External serverless workers process the queue against the official **DHL Express MyDHL API (`POST /mydhlapi/shipments`)**, upload the resulting label PDF to Azure Blob Storage, and notify `.NET 8` back via an authenticated webhook (`POST /api/shipments/guides/{id}/confirm-external`), updating `shipment.guide` (`ACTIVE`) or logging structured rejections into `audit.errorlog` (`ERROR`).
-* **Real-Time Progress & Security:** Streams bulk batch guide generation progress to the browser via **Server-Sent Events (SSE)**, enforces API Versioning (`Asp.Versioning.Mvc`), validates JWT Bearer tokens + `BCrypt.Net-Next` credentials, and persists cryptographic rings in `/app/dataprotection-keys`.
-
-### B. `siap-rigel-to-packagelog` — 24/7 Native Change Stream Daemon (Golang 1.22)
-Engineered in pure **Go 1.22** (`go.mongodb.org/mongo-driver` with `MaxPoolSize=20` and `jackc/pgx/v5/pgxpool`) to run inside a strict **64 MB RAM container limit**. It listens continuously to **Azure Cosmos DB Change Streams (`rigel.Movements`)** and executes a **7-Stage Synchronization Pipeline**:
-
-1. **Raw Document Replication (`packagelog.Guides`):** Clones incoming mobile delivery events assigning `guide` as the physical Partition Key, guaranteeing deterministic **1 RU** point-reads (`{"_id": doc_id, "guide": guide_value}`).
-2. **Analytical Metrics Aggregation (`packagelog.GuidesMetrics`):** Updates atomic event counters (`totalEvents`, `statusCounts`) and status timelines per tracking number.
-3. **Live Route Injection (`packagelog.Routes`):** Appends real-time delivery events into `eventsActual` on the active route document, automatically flagging `unplanned` guides if a courier scans an off-manifest package.
-4. **Single-Roundtrip PostgreSQL Synchronization (`shipment.package` & `shipment.guide`):** Consolidates relational status, timestamp (`lasteventdate`), and recipient signature (`signedby`) updates using an atomic PostgreSQL Common Table Expression (CTE), cutting database network round-trips by **66%**:
-   ```sql
-   WITH upd_pkg AS (
-       UPDATE shipment.package 
-       SET status = $1 
-       WHERE packagetrackingnumber = $2 
-         AND status <> 'DELIVERED'
-       RETURNING guideid
-   )
-   UPDATE shipment.guide g
-   SET lasteventdate = $3,
-       status = $1,
-       signedby = $4
-   FROM upd_pkg
-   WHERE g.guideid = upd_pkg.guideid;
-   ```
-5. **Reactive `isTraceable` Filtering & Atomic Queueing (`packagelog.EpodTasks`):** Evaluates the `isTraceable` flag on flight; non-traceable internal movements bypass stages 1, 2, 4, and 5 (saving up to **70%** of downstream database writes), while traceable deliveries atomically upsert a `PENDING` compilation task in `packagelog.EpodTasks`.
-6. **Dead-Letter Queue Isolation (`packagelog.ErrorLogs`):** Traps malformed payloads or transient HTTP 429/500 exceptions after retries so poison messages never block the Change Stream cursor.
-7. **Persistent Cursor Checkpointing (`packagelog.Leases`):** Periodically commits the Change Stream `resumeToken`, ensuring strict *at-least-once* event processing across container restarts or deployments.
+### 3.1 Event-Driven Mobile Check-In to Automated ePOD Pipeline
+Every field delivery triggers a fault-tolerant, multi-stage synchronization pipeline designed to guarantee *at-least-once* processing, prevent poison messages from halting the stream, and keep cloud database costs minimal:
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Driver as Rigel Driver App
-    participant Cosmos as Cosmos DB (rigel.Movements)
-    participant GoDaemon as Go Daemon (rigel-to-packagelog)
-    participant PG as PostgreSQL 15 (siap-db)
-    participant EpodQueue as MongoDB (packagelog.EpodTasks)
-    participant Worker as siap-epod-worker (Python)
-    participant DotNet as siap-api-service (.NET 8)
-    participant Azure as Azure Blob Storage
-    participant DLQ as packagelog.ErrorLogs (DLQ)
+    actor Driver as Field Delivery Driver
+    participant Cosmos as Azure Cosmos DB (Telemetry)
+    participant GoDaemon as Go Change-Stream Daemon
+    participant PG as PostgreSQL (ERP Ledger)
+    participant Queue as Atomic Operational Queue (MongoDB)
+    participant Worker as Headless ePOD Worker
+    participant CoreAPI as Core ERP Service (.NET 8)
+    participant Blob as Azure Blob Storage
 
-    Driver->>Cosmos: Submit Delivery (Status, GPS, 1-4 Photos, Signature)
-    Note over Cosmos,GoDaemon: Real-time Change Stream Emission (ResumeToken Tracked)
-    Cosmos-->>GoDaemon: Change Stream Event (Movement Document)
-    
-    par 7-Stage Parallel Synchronization in Go (64MB RAM)
-        GoDaemon->>PG: Atomic CTE Update (shipment.package and shipment.guide)
-        GoDaemon->>EpodQueue: Upsert PENDING Task in packagelog.EpodTasks (Guides, Metrics and Routes)
+    Driver->>Cosmos: Submits Delivery (GPS, Evidence Photos & Digital Signature)
+    Cosmos-->>GoDaemon: Emits Real-Time Change Stream Event (Checkpointed Cursor)
+
+    par Low-Latency Parallel Propagation
+        GoDaemon->>PG: Single-Roundtrip Atomic Package & Guide Status Update
+        GoDaemon->>Queue: Updates Live Route Metrics & Enqueues ePOD Compilation Job
     end
 
-    Note over EpodQueue,Worker: Asynchronous Atomic Lock Acquisition
-    Worker->>EpodQueue: find_one_and_update(status=PENDING) to PROCESSING
-    
-    alt Valid Project Found in PostgreSQL
-        Worker->>DotNet: GET /api/shipments/guides/{guide}/epod-details
-        DotNet->>PG: Query ProjectId (PR26-1015) and Destination Address
-        PG-->>DotNet: Relational Metadata Returned
-        DotNet-->>Worker: Return ProjectId and Address Payload
-        
-        Worker->>Azure: Download Raw Evidence Photos via BlobServiceClient SDK
-        Azure-->>Worker: High-Resolution Image Bytes
-        Note over Worker: Lanczos Resampling + Base64 Inline + CSS Print Layout
-        
-        Worker->>Worker: Headless Chromium Renders HTML5 to 1-Page Letter PDF
-        Worker->>Azure: upload_blob(epod/{projectId}/{status}/{guide}.pdf)
-        Azure-->>Worker: Blob Persisted
-        
-        Worker->>Worker: Sign 1-Year Azure SAS Token
-        Worker->>EpodQueue: UPDATE EpodTasks SET status=COMPLETED, epodUrl=sasUrl
-        Worker->>Cosmos: UPDATE Movements and Guides SET epodUrl=sasUrl
-    else Unassigned Project in PostgreSQL (404)
-        Worker->>DotNet: GET /api/shipments/guides/{guide}/epod-details
-        DotNet-->>Worker: 404 Not Found
-        Worker->>DLQ: INSERT INTO packagelog.ErrorLogs (Missing SIAP Project)
-        Worker->>EpodQueue: UPDATE EpodTasks SET status=FAILED
+    Worker->>Queue: Atomically Acquires Pending Job (Stale-Lock Protected)
+    Worker->>CoreAPI: Validates Project & Destination Metadata
+
+    alt Valid Assigned Shipment
+        Worker->>Blob: Downloads Raw Field Evidence Images
+        Note over Worker: Resamples Images & Renders 1-Page Letter PDF via Headless Chromium
+        Worker->>Blob: Uploads Compiled ePOD PDF & Generates Time-Limited SAS Link
+        Worker->>Queue: Marks Job Completed & Stores Signed ePOD Link
+        Worker->>Cosmos: Attaches ePOD Link to Delivery Record
+    else Missing Metadata / Validation Error
+        Worker->>Queue: Isolates Record in Dead-Letter Log for Operations Audit
     end
 ```
 
-### C. `siap-epod-worker` & `siap-print-service` — Headless Document & Thermal Label Engines
-* **`siap-epod-worker` (Dedicated ePOD PDF Compiler):**
-  * Runs as an isolated container (`STANDALONE_WORKER=true`, `1.0 CPU`, `450M` RAM) executing `python -m backend.services.epod_worker`.
-  * Acquires jobs atomically via MongoDB `find_one_and_update` (`PENDING` -> `PROCESSING`), preventing race conditions across worker replicas. Includes an automated **5-minute stale lock recovery** transition (`PROCESSING` -> `PENDING`) if a container is preempted mid-render.
-  * Downloads raw evidence images from Azure Blob Storage, applies **Lanczos downsampling** and inline Base64 encoding, compiles a vector-sharp 1-page Letter PDF via Headless Chromium, uploads it to `epod/{projectId}/{status}/{guide}.pdf`, and signs a **1-year Shared Access Signature (SAS)** URL.
-* **`siap-print-service` (FastAPI + Playwright Async Label Engine):**
-  * Listens on port `8000` (`400M` RAM) with a persistent, pre-warmed Headless Chromium browser managed via FastAPI's `@asynccontextmanager` lifespan and protected against memory spikes by an `asyncio.Semaphore(10)` concurrency limiter.
-  * Synthesizes **Code128** barcodes (`python-barcode`), **QR codes** (`qrcode`), **ZPL** thermal sequences, and PDF shipping labels stored in Azure Blob Storage (`resources/guide`).
-* **`siap-evidence-thumbnailer` (Dual-Mode Image Optimizer):**
-  * Constrained to `0.20 CPU` and `256M` RAM. Automatically switches between **Azure Service Bus (`queue-thumbnails`)** event consumption in production and incremental cursor polling against **Azurite** in local development, compressing multi-megabyte delivery photos into `300x300` JPEG thumbnails (`quality=85`).
+Key architectural safeguards built into this pipeline:
+- **Single-Roundtrip Relational Updates:** Consolidates multi-table package and guide status synchronization into a single atomic PostgreSQL Common Table Expression (CTE), cutting database network round-trips by **66%**.
+- **Selective Traceability Filtering:** Non-traceable internal warehouse movements automatically bypass heavy downstream replication and ePOD queueing, eliminating up to **70%** of unnecessary database writes.
+- **Partition-Aligned Reads & Atomic Task Locking:** Aligning document partition keys to the shipment tracking guide guarantees deterministic **1-RU point lookups** in Cosmos DB. Background ePOD workers use atomic compare-and-swap locking with automatic **5-minute stale-lock recovery** and a dedicated Dead-Letter Queue (DLQ) so transient errors never stall processing.
 
----
-
-## 3. Ephemeral Blue/Green Zero-Downtime Deployment Architecture
-
-To eliminate `502 Bad Gateway` errors, broken in-flight PDF downloads, and forced user logouts during production releases while keeping server RAM usage low, I designed an **Ephemeral Blue/Green Deployment Pipeline (`deploy.sh`)** for the operational web portal (`siap-visor-web-blue` on `:5001` and `siap-visor-web-green` on `:5003`):
+### 3.2 Ephemeral Blue/Green Zero-Downtime Deployment & Resilience
+To keep operational consoles online during frequent updates without doubling permanent RAM consumption, the web portal uses an **Ephemeral Blue/Green release cycle**:
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Admin as Systems Engineer
-    participant Script as deploy.sh
-    participant Docker as Docker Engine
-    participant Target as Green Instance (5003)
-    participant Nginx as siap-nginx-proxy
-    participant Active as Blue Instance (5001)
+    actor Engineer as Systems Engineer
+    participant Pipeline as Automated Release Orchestrator
+    participant Standby as New Standby Node (Green)
+    participant Proxy as Nginx Reverse Proxy
+    participant Active as Current Active Node (Blue)
 
-    Admin->>Script: Execute ./deploy.sh
-    Script->>Docker: 1. Detect active container (Blue 5001 is serving traffic)
-    Script->>Docker: 2. Build and start target container (visor-web-green 5003)
-    loop Liveness Probe (Up to 30s)
-        Script->>Target: 3. GET /health (under 2ms response)
-        Target-->>Script: HTTP 200 OK
+    Engineer->>Pipeline: Initiates Zero-Downtime Release
+    Pipeline->>Standby: Builds & Boots Standby Instance
+    loop Automated Readiness Verification
+        Pipeline->>Standby: Verifies Application Health Readiness
+        Standby-->>Pipeline: Ready
     end
-    Script->>Nginx: 4. Rewrite nginx_upstream.conf (Green primary, Blue backup)
-    Script->>Nginx: 5. Reload Nginx configuration (0.00s cutover)
-    Note over Nginx,Active: New traffic routes to Green while in-flight requests finish on Blue
-    Script->>Script: 6. Connection Draining grace period (30 seconds)
-    Script->>Nginx: 7. Remove Blue from nginx_upstream.conf and reload Nginx
-    Script->>Docker: 8. Stop siap-visor-web-blue (Reclaims ~186 MiB RAM)
-    Script-->>Admin: Zero-Downtime Release Completed
+    Pipeline->>Proxy: Switches Primary Upstream to Standby & Hot-Reloads (0.00s Cutover)
+    Note over Proxy,Active: New requests route to Standby while active downloads finish cleanly on previous node
+    Pipeline->>Pipeline: 30-Second Connection Draining Window
+    Pipeline->>Proxy: Removes Outgoing Node from Upstream Pool
+    Pipeline->>Active: Stops Outgoing Container (Reclaims Host RAM)
+    Pipeline-->>Engineer: Release Complete with Zero Dropped Sessions
 ```
 
-* **Stateless JWT Session Continuity:** User sessions are stored as cryptographically signed `HS256` JWT cookies (`access_token`) rather than in container RAM. Both Blue and Green instances share the same `.env.production` verification key, validating active sessions in `<1ms` across cutovers with zero forced re-logins.
-* **3-Layer Network Resilience:**
-  1. **Nginx Upstream Failover:** Configured with `proxy_next_upstream error timeout http_502 http_503;` to transparently retry requests on the alternate container if a micro-interruption occurs.
-  2. **30-Second Connection Draining:** The outgoing container stays alive for 30 seconds after traffic switches so heavy reports and uploads finish cleanly.
-  3. **Client-Side Fetch Interceptor (`network_resilience.js`):** Global `window.fetch` wrapper injected into the web UI that performs silent automatic retries with `400ms` and `1200ms` backoff before surfacing any network error to operators.
-* **SIAP AI Tool Gateway (`/api/ai/tool-search` & `/api/ai/execute`):** Exposed on the portal via an OpenAPI 3.0 specification that dynamically resolves natural-language queries into targeted operational tools (`consultar_guia`, `buscar_entregas_chofer`, `consultar_ruta`, `analizar_reintentos_guia`), minimizing LLM context token consumption.
+- **Stateless Session Continuity:** Cryptographically signed, stateless JWT session cookies validate across both active and standby nodes in under 1ms, preventing forced logouts during cutovers.
+- **3-Layer Network Resilience:** Combines Nginx automatic upstream failover, 30-second graceful connection draining, and a transparent client-side retry interceptor with progressive backoff to shield operators from micro-interruptions.
+- **AI Operational Tool Gateway:** Exposes a structured OpenAPI specification enabling natural-language assistants to query shipment status, driver deliveries, route anomalies, and retry history safely through targeted domain tools rather than raw database access.
 
 ---
 
-## 4. Hybrid Data Model & Queue State Machine
+## 4. Infrastructure, Security, Observability & Disaster Recovery
 
-SIAP combines strict relational ACID schemas in **PostgreSQL 15** with high-throughput document collections in **Azure Cosmos DB** and **MongoDB 7.0**:
+The entire 16-container ecosystem runs inside an isolated private Docker network with strict CPU and memory ceilings per service to eliminate noisy-neighbor resource starvation:
 
-```mermaid
-stateDiagram-v2
-    [*] --> PENDING : Go Daemon Upserts Task
-    PENDING --> PROCESSING : Worker Atomic Lock (find_one_and_update)
-    
-    state PROCESSING {
-        [*] --> ValidateProject
-        ValidateProject --> DownloadEvidences : ProjectId Valid in PostgreSQL
-        ValidateProject --> ProjectNotFound : 404 in PostgreSQL
-        DownloadEvidences --> RenderChromium : Lanczos Resize and Base64 Inline
-        RenderChromium --> UploadAzure : Compile 1-Page Letter PDF
-        UploadAzure --> SignSAS : Upload to Azure Blob (/epod/)
-    }
-    
-    ProjectNotFound --> FAILED : Log to packagelog.ErrorLogs (DLQ)
-    SignSAS --> COMPLETED : Persist 1-Year SAS URL in Cosmos and Mongo
-    
-    PROCESSING --> PENDING : Transient Network Error or Timeout
-    PROCESSING --> PENDING : Stale Lock Auto-Recovery (over 5 min)
-    PROCESSING --> FAILED : Max Retries Exhausted
-    
-    COMPLETED --> [*]
-    FAILED --> [*]
-```
-
-| Service / Container | Technology | Port (Host:Internal) | Memory Limit | Primary Responsibility |
-| :--- | :--- | :---: | :---: | :--- |
-| **`siap-nginx-proxy`** | Nginx Alpine | `80, 443, 5000` | `200 MB` | TLS termination, rate limiting, Blue/Green upstream routing |
-| **`oauth2-proxy`** | OAuth2 Proxy (OIDC) | `4180` (Internal) | `100 MB` | Microsoft Entra ID (Azure AD) corporate SSO across internal subdomains |
-| **`siap-certbot`** | Certbot | *Daemon* | `100 MB` | Automated 12-hour Let's Encrypt SSL certificate renewal |
-| **`siap-api-service`** | .NET 8 Core / C# / Dapper | `5059:8080` | `400 MB` | Core ERP API, shipments, batches, SSE, Azure Service Bus producer |
-| **`siap-visor-web-blue/green`** | Python 3.9 / Flask / Gunicorn | `5001 / 5003 : 5000` | `600 MB` | Zero-downtime operational portal, fleet/odometer audit, AI Gateway |
-| **`siap-epod-worker`** | Python / Headless Chromium | *Worker* | `450 MB` | Atomic `EpodTasks` consumer, Lanczos optimizer, PDF & SAS generator |
-| **`siap-rigel-to-packagelog`** | Golang 1.22 Native | *Daemon 24/7* | `64 MB` | Cosmos DB Change Stream listener & 7-stage sync pipeline |
-| **`siap-print-service`** | FastAPI / Playwright Async | `8000:8000` | `400 MB` | Warm Chromium pool (`Semaphore 10`) for Code128, QR, ZPL & PDF labels |
-| **`siap-evidence-thumbnailer`** | Python (Service Bus / Azurite) | *Worker* | `256 MB` | Reactive `300x300` JPEG (`quality=85`) evidence thumbnail generator |
-| **`siap-db`** | PostgreSQL 15 Alpine | `5432:5432` | `450 MB` | ACID relational ledger (`shipment`, `catalog`, `auth`, `audit`) |
-| **`siap-backup-service`** | Restic + `pg_dump` / `mongodump` | *Daemon* | `200 MB` | Deduplicated encrypted backups of PostgreSQL & MongoDB to Azure |
-| **Observability Suite (x5)** | Prometheus, Grafana, Loki, Promtail, Exporters | `3000, 9090, 3100` | `980 MB` (Total) | 30-day metrics TSDB, container log aggregation & live dashboards |
+- **Zero-Trust Ingress & Corporate SSO:** All external web traffic terminates TLS at the Nginx edge with automated 12-hour SSL certificate renewal, rate limiting, and centralized corporate Single Sign-On federated against **Microsoft Entra ID (OIDC)**.
+- **Multi-Layer Observability Stack:**
+  - **Metrics:** **Prometheus** scrapes container CPU, memory, I/O, and host health from **cAdvisor**, **Node Exporter**, and storage usage exporters with 30-day time-series retention.
+  - **Centralized Logging:** **Grafana Loki** paired with **Promtail** aggregates structured container logs centrally with automated log rotation to protect host disk capacity.
+  - **Live Dashboards:** **Grafana** renders pre-provisioned real-time dashboards monitoring service latency, container saturation, and host health.
+- **Encrypted Cloud Disaster Recovery:** An automated backup daemon runs scheduled logical dumps across both relational (PostgreSQL) and document (MongoDB) databases and pushes **deduplicated, encrypted off-site snapshots** to **Azure Blob Storage** using **Restic**.
 
 ---
 
-## 5. Full-Stack Observability & Disaster Recovery
+## 5. Technology Stack
 
-* **Metrics & Telemetry Pipeline:** **Prometheus (`v2.51.0`)** scrapes container CPU, memory, network I/O, and filesystem metrics from **cAdvisor (`v0.49.1`)**, **Node Exporter (`v1.8.1`)**, and a custom **Docker DF Exporter** (`docker_system_df.prom`) with a 30-day retention window.
-* **Centralized Log Aggregation:** **Grafana Loki (`v2.9.4`)** paired with **Promtail** ingests structured logs directly from the Docker daemon socket (`/var/lib/docker/containers`), backed by `json-file` log rotation (`max-size: 10m`, `max-file: 3`) across all 16 containers.
-* **Real-Time Dashboards:** **Grafana (`v10.4.0`)** provisions automated operational dashboards (`siap-performance.json` and `host-health.json`) monitoring latency, container saturation, and disk utilization.
-* **Automated Cloud Disaster Recovery (`siap-backup-service`):** Executes scheduled `pg_dump` backups of PostgreSQL (`siap`) and `mongodump` archives across five MongoDB databases (`siap`, `Logistic`, `Billing`, `rigel`, `packagelog`), pushing deduplicated, tagged snapshots to **Azure Blob Storage** via **Restic**.
+| Architectural Layer | Technologies Used | Purpose in the Platform |
+| :--- | :--- | :--- |
+| **Core ERP & Carrier API** | **.NET 8 Core (C#)**, **Dapper**, **Npgsql**, **SSE** | High-throughput relational operations, real-time batch progress streaming, and async carrier dispatch |
+| **Real-Time Stream Sync** | **Go (Golang)**, **MongoDB Driver**, **`pgx`** | Ultra-lightweight 24/7 Change Stream consumer, 7-stage event sync, and atomic CTE database updates |
+| **Operations Portal & AI Gateway** | **Python**, **Flask**, **Gunicorn**, **OpenAPI 3.0** | Zero-downtime fleet & route audit dashboards and controlled natural-language operational tool execution |
+| **Document & Label Engines** | **FastAPI**, **Playwright**, **Headless Chromium**, **Pillow** | Concurrency-capped thermal/vector shipping labels, Lanczos photo optimization, and Letter ePOD PDF rendering |
+| **Hybrid Persistence & Cloud** | **PostgreSQL**, **Azure Cosmos DB**, **MongoDB**, **Azure Service Bus**, **Azure Blob Storage** | ACID shipment ledger, live mobile telemetry, atomic job queues, decoupled carrier messaging, and SAS document vault |
+| **Ingress, Security & SSO** | **Nginx**, **OAuth2-Proxy**, **Microsoft Entra ID**, **Certbot** | Reverse proxy, Blue/Green traffic switching, automated TLS lifecycle, JWT/BCrypt auth, and corporate SSO |
+| **Observability & Backups** | **Prometheus**, **Grafana**, **Loki**, **Promtail**, **cAdvisor**, **Restic** | Full-stack container metrics, centralized log search, live SLO dashboards, and encrypted cloud backups |
 
 ---
 
-## 6. Key Engineering Outcomes & Metrics
+## 6. Operational Improvements & Measurable Impact
 
-* **0.00s Deployment Cutover:** Ephemeral Blue/Green switching with 30-second connection draining and stateless `HS256` JWT cookies eliminated `502 Bad Gateway` errors and user session drops during daytime releases.
-* **64 MB Stream Daemon Footprint:** The native Golang Change Stream daemon processes 24/7 real-time mobile telemetry within a 64 MB RAM ceiling, using single-roundtrip PostgreSQL CTE updates (**66% fewer network round-trips**) and `isTraceable` filtering (**up to 70% fewer redundant writes**).
-* **1 RU Point-Read Optimization:** Partition-key alignment (`guide`) across document collections ensures minimum-cost 1 RU lookups in Azure Cosmos DB and zero orphaned carrier documents during DHL Service Bus dispatch.
-* **Sub-2.4s End-to-End ePOD Synthesis:** Asynchronous Headless Chromium workers compile, upload, and SAS-sign single-page Letter PDF delivery proofs in under **2.4 seconds**, while drivers receive mobile check-in confirmation in **<200ms**.
+- **0.00s Production Cutover:** Ephemeral Blue/Green releases with 30-second connection draining and stateless JWT sessions eliminated deployment downtime, gateway errors, and operator session drops during active shifts.
+- **64 MB 24/7 Telemetry Daemon:** The native Go Change Stream service runs continuously inside a 64 MB memory cap while reducing relational update round-trips by **66%** and cutting redundant database writes by up to **70%**.
+- **<200ms Driver Check-In & <2.4s End-to-End ePOD:** Decoupling mobile confirmation from headless PDF compilation delivered instant field confirmation while automating full legal ePOD generation and SAS delivery links in seconds.
+- **Predictable Cloud Cost at Scale:** Partition-key optimization achieved deterministic **1-RU lookups** in Azure Cosmos DB, while asynchronous Azure Service Bus carrier dispatch removed synchronous API bottlenecks and redundant cloud writes.
+
+---
+
+[Back to Portfolio](../../index.md)

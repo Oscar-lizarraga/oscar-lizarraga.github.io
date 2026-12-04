@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Delivery APP: Offline-First .NET 8 MAUI Blazor Hybrid, Web API v3, SQLite & Azure Cosmos DB"
+title: "Offline-First Field Delivery Mobile Platform & Computer Vision ePOD"
 ---
 
 <style>
@@ -61,7 +61,7 @@ title: "Delivery APP: Offline-First .NET 8 MAUI Blazor Hybrid, Web API v3, SQLit
 }
 </style>
 
-# Delivery APP (Rigel): Offline-First .NET 8 MAUI Blazor Hybrid, Web API v3, SQLite & Azure Cosmos DB
+# Offline-First Field Delivery Mobile Platform & Computer Vision ePOD
 
 <div class="project-meta-card">
   <div class="project-meta-grid">
@@ -75,15 +75,15 @@ title: "Delivery APP: Offline-First .NET 8 MAUI Blazor Hybrid, Web API v3, SQLit
     </div>
     <div class="project-meta-item full-width">
       <span class="project-meta-label">Domain</span>
-      <span class="project-meta-value">Last-Mile Field Operations, Offline-First Mobile Sync, Hardware CameraX/ML Kit Capture &amp; Electronic Proof of Delivery (ePOD)</span>
+      <span class="project-meta-value">Last-Mile Field Execution, Offline-First Mobile Synchronization, Hardware Camera/ML Kit Capture &amp; Electronic Proof of Delivery (ePOD)</span>
     </div>
   </div>
   <div class="project-meta-item">
     <span class="project-meta-label">Technology Stack</span>
     <div class="project-stack-list">
-      <span class="tech-badge">.NET 8 MAUI Blazor Hybrid</span>
-      <span class="tech-badge">ASP.NET Core 8 Web API (v1/v2/v3)</span>
-      <span class="tech-badge">SQLite (sqlite-net-pcl v8)</span>
+      <span class="tech-badge">.NET 8 MAUI Blazor Hybrid (AOT)</span>
+      <span class="tech-badge">ASP.NET Core 8 Web API</span>
+      <span class="tech-badge">Embedded SQLite</span>
       <span class="tech-badge">Azure Cosmos DB (MongoDB API)</span>
       <span class="tech-badge">Azure Blob Storage (Direct SAS)</span>
       <span class="tech-badge">AndroidX CameraX &amp; WorkManager</span>
@@ -94,210 +94,186 @@ title: "Delivery APP: Offline-First .NET 8 MAUI Blazor Hybrid, Web API v3, SQLit
   </div>
 </div>
 
-![Rigel Delivery App Architecture Overview](/images/systems/driver_cover.png)
+![Field Delivery Mobile Platform Architecture Overview](/images/systems/driver_cover.png)
 
 ---
 
 ## Executive Summary
 
-In last-mile logistics, the mobile device in the driver's hand is the primary source of operational truth. Field operators work in environments where cellular connectivity drops constantly—industrial loading docks, rural highways, and地下/concrete receiving bays—while executing hundreds of daily parcel scans, truck-loading checks, customer handovers, and incident reports.
+In last-mile logistics, the mobile device in the driver's hand is the primary source of operational truth. Field drivers operate daily in environments with weak or absent cellular signal—industrial loading docks, rural highways, and underground or concrete receiving bays—while scanning hundreds of parcels, validating truck loads, collecting signed delivery proofs, and logging delivery exceptions.
 
-To eliminate missing packages, unverified deliveries, and lost field evidence, I architected and engineered the **Rigel Delivery Platform**: a 4-project **.NET 8 Clean Architecture solution** (`Driver.APP`, `Driver.API`, `Driver.Domain`, `Driver.Infrastructure`) combining an **offline-first .NET 8 MAUI Blazor Hybrid mobile app (`v2.1.4`, Profiled AOT)** with a multi-version **ASP.NET Core 8 Web API (`v1.0`–`v3.0`)**, **embedded SQLite v8**, **Azure Cosmos DB for MongoDB**, and **Azure Blob Storage**.
+To eliminate misloaded packages, incomplete delivery evidence, and frozen mobile screens, I architected and built an **offline-first mobile field delivery platform** using a **4-layer Clean Architecture** in **.NET 8**. The solution pairs a **cross-platform .NET 8 MAUI Blazor Hybrid mobile app** (compiled with Profiled AOT and backed by embedded SQLite and native Android camera/background services) with a **versioned ASP.NET Core 8 backend**, **Azure Blob Storage** direct-to-cloud streaming, and **Azure Cosmos DB** real-time telemetry ingestion.
 
 ---
 
-## 1. Business Logic & Last-Mile Operational Problems Solved
+## 1. Operational Problems Solved & Field Governance
 
-Before Rigel, field operations suffered from four core business pain points: drivers accidentally loading packages onto the wrong truck, incomplete delivery evidence (missing signed receipts or blurry photos), unrecorded failed delivery attempts, and 4–8 second UI freezes waiting for GPS locks or cellular uploads. The application enforces strict domain rules at every stage of the last-mile lifecycle:
+Before this platform, field delivery operations faced four recurring challenges: drivers loading parcels onto the wrong truck, deliveries closed with missing or unreadable waybill photos, unrecorded failed delivery attempts, and 4–8 second UI freezes waiting for cold GPS fixes or heavy cellular uploads. The application enforces clear operational guardrails across every stage of the delivery day:
 
 ```mermaid
 flowchart LR
-    subgraph STAGE1 ["1. Pre-Flight & Dock Loading (Transit)"]
-        SyncCheck["Pre-Start Route Sync<br/><i>Verify Latest Server Route</i>"]
-        ScanLoad["14-Char Guide Scan<br/><i>Regex: P + 13 Digits</i>"]
-        RouteAudit["Route Membership Audit<br/><i>Out-of-Route & Missing Alerts</i>"]
+    subgraph Stage1["1. Pre-Flight & Dock Loading"]
+        SyncCheck["Pre-Start Route Sync<br/>Pull Latest Assigned Stops"]
+        FormatCheck["Strict Guide Validation<br/>Reject Accidental UPC / Box Scans"]
+        LoadAudit["Dock Load Audit<br/>Out-of-Route & Missing-Parcel Alerts"]
     end
 
-    subgraph STAGE2 ["2. Active Route Execution (PipelinePage)"]
-        TwoStage["2-Stage Itinerary Matrix<br/><i>Col 1: Carga/Rec. | Col 2: Entrega</i>"]
-        SwipeUX["Swipe-to-Reveal Actions<br/><i>Left: Maps & Action | Right: Incident</i>"]
+    subgraph Stage2["2. Active Route Execution"]
+        Itinerary["2-Stage Tracking Matrix<br/>Stage 1: Load/Pickup | Stage 2: Delivery"]
+        QuickActions["Gesture-Driven Field UX<br/>One-Tap Navigation, Action & Incident"]
     end
 
-    subgraph STAGE3 ["3. Customer Handover & Exceptions"]
-        EPOD["Mandatory 4-Part ePOD<br/><i>Acuse (ML Kit) + Material + Fachada + Signature</i>"]
-        Incident["Structured Incident Report<br/><i>8 Standardized Reasons + Photo Evidence</i>"]
+    subgraph Stage3["3. Customer Handover & Exceptions"]
+        EPOD["Mandatory 4-Part ePOD<br/>Scanned Waybill + Cargo + Facade + Signature"]
+        Exceptions["Structured Exception Logging<br/>Standardized Reasons + Site Photo + GPS"]
     end
 
-    STAGE1 --> STAGE2 --> STAGE3
+    Stage1 --> Stage2 --> Stage3
 ```
 
-### A. Pre-Flight Dock Verification & Missing-Parcel Prevention (`TruckLoadingPage.razor`)
-* **Blocking Pre-Start Route Synchronization (`PrecheckAndLoadRouteAsync`):** When a driver opens the *Carga de Ruta* module at the warehouse dock, the UI runs a pre-flight check against the planning server to pull any newly assigned route or guide delta before enabling the barcode scanner.
-* **Strict 14-Character Barcode Validation:** Every scanned or typed tracking number is validated against the corporate guide rule (**initial letter `P` followed by 13 numeric digits**, e.g., `P0000022737101`), rejecting accidental scans of product UPCs or box serial barcodes.
-* **Out-of-Route Interception (`showWrongGuideModal`):** Each scanned guide is cross-checked in O(1) time against the driver's active `routeDeliveryTrackingNumbers` `HashSet`. If a driver scans a parcel belonging to another route, a modal intercepts the scan and requires explicit override confirmation.
-* **Incomplete Load Audit (`showRouteValidationModal`):** When the driver finishes loading the truck (`DeliveryStatus.Transit`), the app compares the scanned batch against all planned route deliveries. If parcels are missing (`missingGuidesCount > 0`), it alerts *"Te faltan N guías por cargar de tu ruta"* so no packages are left behind on the warehouse floor.
+### 1.1 Pre-Flight Warehouse Dock Verification & Missing-Parcel Prevention
+- **Pre-Start Route Verification:** Before scanning begins at the loading dock, the app checks for any newly dispatched route updates or added stops so drivers always load against the current manifest.
+- **Strict Tracking Format Guardrails:** Automatically rejects accidental scans of retail product barcodes or generic box serial labels, ensuring only valid corporate tracking guides enter the load manifest.
+- **Out-of-Route Interception & Missing-Load Audit:** Cross-checks every scan instantly against the driver's assigned route. Scanning a parcel assigned to another vehicle triggers an immediate warning dialog requiring confirmation; finalizing dock loading checks for any un-scanned assigned parcels and alerts the driver before departing the warehouse.
 
-### B. Two-Stage Operational Itinerary & Multi-Day Route Windowing (`PipelinePage.razor`)
-* **Unified Pickup (`RECOLECCIÓN`) & Delivery (`ENTREGA`) Itinerary:** Displays the driver's daily stops ordered by stop sequence (`Parada #N`) and estimated arrival time (`hh:mm tt`), with a date selector spanning multi-day highway routes (`DepartureDay` to `ArrivalDay`).
-* **Two-Column Stage Verification Matrix:** Every guide row displays two real-time status indicators:
-  1. **Stage 1 (`Carga/Rec.`):** Turns green (`check-circle`) once the parcel has a recorded `Transit` scan. If a driver delivers a parcel without having registered its warehouse load scan, Stage 1 displays an amber warning triangle (*"Entregado sin registrar carga"*).
-  2. **Stage 2 (`Entrega`):** Turns green once the final customer delivery (`Delivered`) is recorded.
-* **Touch Swipe-to-Reveal Workflow:** Swiping a guide row right reveals the yellow **Incidencia** trigger; swiping left reveals one-tap **Google Maps Turn-by-Turn Navigation** (`Latitude, Longitude`) and the context-aware **Carga / Recolección / Entrega** button.
-* **Offline Temporal Window Reconciliation (`GetDailyMovementsStrictLogicAsync`):** When a parcel requires multiple delivery attempts across days, SQLite evaluates each `Transit` exit timestamp and pairs it strictly with `Delivered` events occurring inside the half-open temporal window `[CurrentTransit, NextTransit)`.
+### 1.2 Two-Stage Operational Itinerary & Multi-Day Route Continuity
+- **Unified Pickup & Delivery Schedule:** Presents each driver's stops ordered by sequence and estimated arrival time, supporting multi-day highway routes across departure and arrival dates.
+- **Two-Stage Compliance Matrix:** Tracks **Stage 1 (Warehouse Load / Pickup)** independently from **Stage 2 (Final Delivery)**—flagging anomalies visually if a package is delivered without a prior dock-loading scan, and reconciling multi-day re-attempts accurately inside offline local storage.
+- **One-Handed Field Ergonomics:** Swipe gestures expose instant turn-by-turn navigation to stop coordinates, stage progression actions, and incident reporting without navigating nested menus.
 
-### C. Mandatory 4-Part ePOD Capture & Single-Flight GPS Pre-Warming (`Home.razor`)
-To guarantee that every generated ePOD PDF is legally indisputable, `IsFormValid()` enforces **4 mandatory evidence components** before committing a `DeliveryStatus.Delivered` movement:
-1. **Verified Tracking Guide(s) & Recipient Name (`ReceiverName`):** Supports single or multi-guide batch handovers at a single recipient stop.
-2. **Three Categorized Photographic Evidences:**
-   * **`ProofOfDelivery` (*Foto de Acuse*):** Routed through the **Google Play Services ML Kit Document Scanner** (`DocumentScannerHelper.cs`) to automatically crop, deskew, and enhance the physical signed waybill, with fallback to the custom CameraX engine.
-   * **`Material` (*Foto de Material*):** Visual proof of the physical boxes/pallets in good condition.
-   * **`Facade` (*Foto de Fachada*):** Visual proof of the receiving store, warehouse, or residence entrance.
-3. **Digital Touch Signature (`SignaturePadDialog.razor`):** Vector stroke signature captured directly on the screen.
-4. **Zero-Latency Single-Flight GPS Pre-Warming (`PrewarmLocationInBackground`):**
-   * Requesting a cold GPS fix when the driver taps *"Guardar Entrega"* typically blocks mobile UIs for 4 to 8 seconds.
-   * I engineered a **single-flight background GPS pre-warmer** (`_inflightLocationTask`) triggered silently as soon as the driver scans a guide (15s cooldown) or returns from taking a photo/signature (5s cooldown). When the driver taps *"Guardar Entrega"*, `GetCurrentLocationAsync()` consumes the pre-warmed coordinate (`age <= 25s`) in **`0ms`**.
+### 1.3 Mandatory 4-Part Electronic Proof of Delivery (ePOD) & Zero-Wait GPS
+To guarantee legally defensible delivery records for every customer handover (single or multi-parcel batches), completion requires four validated components:
+1. **Scanned Waybill (*Acuse*):** Uses **Google ML Kit Document Scanner** to automatically detect page boundaries, correct skew, and enhance physical signed waybills, with seamless fallback to the built-in camera.
+2. **Cargo Condition Photo (*Material*):** Visual proof of delivered boxes or pallets in good condition.
+3. **Destination Facade Photo (*Fachada*):** Visual confirmation of the receiving storefront, warehouse, or residence.
+4. **Digital Touch Signature & Recipient Name:** On-screen vector signature paired with the recipient's verified name.
 
-### D. Structured Field Exception & Re-Attempt Taxonomy (`IncidentPage.razor`)
-When a delivery cannot be completed (`DeliveryStatus.Failed`), the driver logs an incident bound to the tracking guide(s), a mandatory site photo (`Type = "Evidence"`), GPS coordinates, and a standardized `IncidentReason` enum:
-* `DireccionIncorrecta` (*Dirección Incorrecta*), `ClienteAusente` (*Cliente Ausente*), `PaqueteDañado` (*Paquete Dañado*), `VehiculoAveriado` (*Vehículo Averiado*), `TraficoClima` (*Tráfico / Clima*), `ClienteRechaza` (*Cliente no quiso recibir*), `LocalCerrado` (*Local Cerrado*), `RutaFueraHorario` (*Ruta fuera de horario*), or `Otro`.
-* These structured events flow in real time into the SIAP operations portal to trigger automated customer notifications and route re-planning.
+To eliminate the 4–8 second freeze caused by requesting a cold GPS lock at save time, the app runs a **single-flight background GPS pre-warmer** triggered automatically when a driver scans a parcel or completes photo capture—delivering a fresh, accurate coordinate in **0ms perceived latency** the moment the driver taps Save.
+
+### 1.4 Standardized Field Exception Taxonomy
+When a delivery cannot be completed, drivers capture a mandatory site photo, GPS location, and select from standardized exception categories (incorrect address, recipient absent, damaged parcel, closed location, vehicle breakdown, traffic/weather, customer refusal, or outside operating window). Structured exceptions flow straight to dispatch operations to trigger customer updates and route re-planning.
 
 ---
 
-## 2. End-to-End 4-Project Solution Architecture
+## 2. System Architecture
 
-The solution separates cross-platform mobile UI and native hardware hooks from domain logic, cloud storage, and REST API gateways:
+The solution cleanly separates the cross-platform mobile UI and native device hardware layer from local offline persistence, background synchronization workers, the multi-version REST API, and cloud storage:
 
 ```mermaid
-graph TB
-    subgraph MOBILE ["1. Driver.APP (.NET 8 MAUI Blazor Hybrid | Android, iOS, Windows)"]
-        BlazorUI["Razor Components UI (BlazorWebView)<br/><i>Home, TruckLoading, Incident, PipelinePage, DeliveriesStatus</i>"]
-        NativeHardware["Native Android Hardware Layer<br/>• InAppCameraActivity (AndroidX CameraX 1600x1200)<br/>• ML Kit Document Scanner & BarcodeScanner.Mobile<br/>• BatteryOptimizationService & AppUpdateService (FileProvider)"]
-        LocalDB[("Embedded SQLite v8 (Rangel.db3)<br/><b>8 Auto-Migrations</b><br/>• LocalDeliveryRecord & LocalPhoto<br/>• LocalRoute & LocalRouteGuide<br/>• 28-Day Auto Garbage Collector")]
-        SyncDaemons["Resilient Background Sync Layer<br/>• SyncService V3 (SemaphoreSlim + Direct SAS PUT)<br/>• RouteSyncService (Versioned Changelog Deltas)<br/>• AndroidX WorkManager (SyncWorker) & Silent FCM Push"]
+flowchart TB
+    subgraph Mobile["1. Mobile Client Layer (.NET 8 MAUI Blazor Hybrid)"]
+        HybridUI["Cross-Platform Operational UI<br/>Dock Loading, Itinerary, ePOD Capture & Incidents"]
+        Hardware["Native Hardware & Computer Vision<br/>• Embedded AndroidX CameraX Engine (Fast 4:3 Capture)<br/>• Google ML Kit Document Scanner & Barcode Reader<br/>• Background GPS Pre-Warmer & Touch Signature Pad"]
+        LocalStore[("Embedded Local SQLite Engine<br/>Self-Migrating Schema & Automated 28-Day Cleanup")]
+        BackgroundSync["Resilient Synchronization Services<br/>• Direct-to-Cloud Media Streamer<br/>• Incremental Route Changelog Sync<br/>• Native WorkManager Retries & Silent FCM Wakeup"]
     end
 
-    subgraph GATEWAY ["2. Driver.API (ASP.NET Core 8 Web API | X-Version: 3.0)"]
-        ApiControllers["Versioned REST Controllers<br/>• v3/MovementsController (POST /upload-urls & POST /Movements)<br/>• v3/ClientErrorsController (X-App-Key + RateLimiter)<br/>• AuthController (LoginPolicy 5 req/5m), User & VersionController"]
-        SecurityLayer["Security & Idempotency Engine<br/>• HS256 JWT Bearer + BCrypt.Net-Next<br/>• HashService (Deterministic SHA-256 Movement Hash)<br/>• Duplicate Key (11000) Trap & AuditLogHelper"]
+    subgraph Backend["2. Versioned Backend Gateway (ASP.NET Core 8 Web API)"]
+        Gateway["Multi-Version REST API<br/>• Write-Only SAS Token Orchestrator<br/>• Lightweight Telemetry Commit Gateway<br/>• Rate-Limited Auth & Diagnostics"]
+        Integrity["Security & Idempotency Layer<br/>• JWT Bearer Auth & Password Hashing<br/>• Deterministic SHA-256 Duplicate Protection<br/>• Structured Audit & Auth Logging"]
     end
 
-    subgraph CLOUD ["3. Driver.Infrastructure & Cloud Persistence"]
-        AzureBlobs[("Azure Blob Storage (Keyed Clients)<br/>• evidence-container ({Guide}/{Route}/{Type})<br/>• apk-container (Signed OTA Releases)")]
-        CosmosMongo[("Azure Cosmos DB / MongoDB (rigel)<br/>• Movements (Change Stream Source)<br/>• Users, Versions, AuditLogs, AuthLogs, ErrorLogs")]
-        VisorPlanning["SIAP Route Planning & FCM Push Server<br/>• GET /planning/changelog/initial/{driverId}<br/>• GET /planning/routes/{id}/changelog/changes"]
+    subgraph Cloud["3. Cloud Storage, Telemetry & Dispatch Sync"]
+        BlobVault[("Azure Blob Storage<br/>Encrypted Evidence Vault & OTA App Releases")]
+        TelemetryDB[("Azure Cosmos DB (MongoDB API)<br/>Real-Time Delivery Events & Change Stream Source")]
+        PlanningHub["Central Dispatch & Push Server<br/>Versioned Route Deltas & Silent Push Triggers"]
     end
 
-    BlazorUI -->|"C# Interop"| NativeHardware
-    BlazorUI -->|"ACID Transactions"| LocalDB
-    SyncDaemons -->|"Read Unsynced & Checkpoint"| LocalDB
+    HybridUI --> Hardware
+    HybridUI -->|"ACID Local Persistence"| LocalStore
+    BackgroundSync -->|"Read Pending & Save Checkpoints"| LocalStore
 
-    SyncDaemons -->|"1. POST /api/Movements/upload-urls"| ApiControllers
-    SyncDaemons -->|"2. Direct HTTP PUT (BlockBlob Stream)"| AzureBlobs
-    SyncDaemons -->|"3. POST /api/Movements (Compact JSON)"| ApiControllers
-    SyncDaemons <-->|"4. Silent FCM Push & Delta Sync"| VisorPlanning
+    BackgroundSync -->|"1. Request Short-Lived Upload Tokens"| Gateway
+    BackgroundSync -->|"2. Stream Media Directly (Parallel Cap)"| BlobVault
+    BackgroundSync -->|"3. Commit Compact Telemetry Metadata"| Gateway
+    BackgroundSync <-->|"4. Silent Push & Incremental Route Deltas"| PlanningHub
 
-    ApiControllers --> SecurityLayer
-    SecurityLayer -->|"Sign Write-Only SAS"| AzureBlobs
-    SecurityLayer -->|"InsertOneAsync"| CosmosMongo
+    Gateway --> Integrity
+    Integrity -->|"Sign Scoped SAS URLs"| BlobVault
+    Integrity -->|"Idempotent Event Persist"| TelemetryDB
 ```
 
 ---
 
-## 3. Technical Engineering Deep-Dive
+## 3. Core Engineering Workflows
 
-### A. V3 Direct-to-Cloud SAS Media Sync Engine (`SyncService.cs`)
-In early versions (`v1`/`v2`), embedding 1 to 4 delivery photos and a digital signature as Base64 strings inside a single JSON HTTP POST created multi-megabyte payloads that timed out over weak cellular connections and caused memory spikes (`OutOfMemoryError`). I re-engineered the synchronization pipeline in **API V3 (`X-Version: 3.0`)**:
-1. **Stateful Media Classification (`ClassifyRecordMedia`):** Before initiating network calls, `SyncService` inspects each `LocalDeliveryRecord` in SQLite. Photos or signatures that already succeeded in a prior interrupted attempt (`photo.SyncStatus == true` and `UploadedBlobUrl` populated) are automatically reused without re-uploading.
-2. **Batch Write-Only SAS Token Acquisition (`POST /api/Movements/upload-urls`):** The app sends a lightweight metadata array (`PhotoId`, `Type`, `ContentType`, `Guide`, `Route`) to `Driver.API`. The backend signs short-lived **Azure Blob Storage SAS URLs** (`UploadUrl` + `ThumbnailUploadUrl`) scoped specifically to `{Guide}/{Route}/{Type}/{PhotoId}`.
-3. **Throttled Direct `BlockBlob` Streaming (`UploadPendingMediaAsync`):**
-   * Using a dedicated `SocketsHttpHandler` (`ConnectTimeout = 10s`, `PooledConnectionLifetime = 5m`) and a concurrency limiter (`SemaphoreSlim(MaxParallelBlobUploads = 2)`), the app opens a native `FileStream` (`4096`-byte async buffer) directly from device flash storage and executes an `HTTP PUT` (`x-ms-blob-type: BlockBlob`) straight to Azure Blob Storage.
-   * After uploading, `UpdateRecordPartialProgressAsync` immediately checkpoints the resulting `BlobUrl` into SQLite so partial progress is never lost if the driver enters a dead zone.
-4. **Compact Metadata Commit & SHA-256 Cryptographic Idempotency (`POST /api/Movements`):**
-   * Once all media URLs are secured, the app sends a tiny JSON payload (`MovementDto`) containing GPS coordinates, device telemetry, guide numbers, and Azure Blob URLs.
-   * `MovementsController` computes a deterministic **SHA-256 hash (`HashService.GenerateMovementHash`)** combining `MovementId + CapturedAt + Guide + ReceiverName + Latitude + Longitude + Signature`. If a mobile retry submits an already-persisted guide, MongoDB raises duplicate-key error `11000`, which the API gracefully logs to `ErrorLog` and returns `201 Created` so the client marks the local record as synced.
+### 3.1 Direct-to-Cloud SAS Media Streaming & Idempotent Sync
+Uploading multiple high-resolution photos and a signature encoded as Base64 inside a single API request causes severe memory spikes and HTTP timeouts over unstable cellular connections. The synchronization engine solves this through a **checkpointed, direct-to-cloud streaming pipeline**:
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Driver as Field Driver (Driver.APP)
-    participant SQLite as Local SQLite v8 (Rangel.db3)
-    participant Sync as SyncService V3 / WorkManager
-    participant API as Driver.API (v3/MovementsController)
-    participant Blob as Azure Blob Storage (evidence-container)
-    participant Cosmos as Azure Cosmos DB (rigel.Movements)
+    actor Driver as Field Driver
+    participant LocalDB as Embedded Local SQLite
+    participant Sync as Background Sync Engine
+    participant API as Backend API Gateway
+    participant Blob as Azure Blob Storage
+    participant Cosmos as Azure Cosmos DB
 
-    Driver->>SQLite: Capture Guide, GPS, 1-4 CameraX Photos and Signature (SyncStatus = false)
-    Sync->>SQLite: Load Pending Records and Classify Unuploaded Media
-    
-    Sync->>API: POST /api/Movements/upload-urls (Header X-Version 3.0)
-    API-->>Sync: Return Signed Write-Only SAS URLs (UploadUrl + ThumbnailUploadUrl)
-    
-    par Parallel Direct Streaming (MaxParallelBlobUploads = 2)
-        Sync->>Blob: HTTP PUT FileStream (x-ms-blob-type BlockBlob)
-        Blob-->>Sync: HTTP 201 Created
+    Driver->>LocalDB: Saves Delivery (Guides, GPS, 4-Part Evidence & Signature)
+    Note over Driver,LocalDB: Driver Continues Route Immediately (100% Offline-First)
+
+    Sync->>LocalDB: Identifies Pending Records & Already-Uploaded Media
+    Sync->>API: Requests Short-Lived Write-Only Upload Tokens
+    API-->>Sync: Returns Scoped SAS Upload URLs
+
+    par Concurrency-Capped Direct Streaming
+        Sync->>Blob: Streams Compressed Media Directly from Flash Storage
+        Blob-->>Sync: Confirms Object Persistence
     end
-    
-    Sync->>SQLite: Checkpoint Partial Progress (Save UploadedBlobUrl in SQLite)
-    
-    Sync->>API: POST /api/Movements (Lightweight JSON with Azure Blob URLs)
-    API->>API: Compute Deterministic SHA-256 Movement Hash
-    API->>Cosmos: Insert Movement Document (Trap Duplicate Key 11000 for Idempotency)
-    Cosmos-->>API: Acknowledge Write (Triggers Downstream SIAP Change Stream)
-    API-->>Sync: HTTP 201 Created
-    
-    Sync->>SQLite: Mark SyncStatus = true
+
+    Sync->>LocalDB: Checkpoints Uploaded URLs Locally (Resumable on Drop)
+
+    Sync->>API: Commits Compact Telemetry Payload (<2 KB JSON)
+    API->>API: Computes Deterministic SHA-256 Movement Fingerprint
+    API->>Cosmos: Persists Event Idempotently (Duplicate Retries Safely Absorbed)
+    Cosmos-->>API: Confirms Write & Triggers Downstream ePOD Pipeline
+    API-->>Sync: Confirms Synchronization
+    Sync->>LocalDB: Marks Local Delivery as Synced
 ```
 
----
+- **Resumable Partial Checkpointing:** If signal drops after uploading 2 of 4 photos, already-uploaded cloud URLs are saved locally in SQLite so retries only transmit the remaining files.
+- **Deterministic SHA-256 Idempotency:** The API generates a cryptographic fingerprint from each delivery's core attributes; if a flaky mobile connection retries a previously committed delivery, the backend detects the duplicate safely and returns success so the mobile queue clears cleanly without duplicating records.
 
-### B. Custom Native AndroidX CameraX Engine (`InAppCameraActivity.cs`)
-Launching the default Android system camera via `MediaPicker` caused two operational issues on mid-range driver phones: 12MP–48MP sensors produced 8–15 MB files that took 2–3 seconds to downsample, and aggressive Android OS memory management occasionally killed the backgrounded MAUI WebView process while the external camera app was open.
-* **Embedded `InAppCameraActivity` (`AndroidX.Camera.Core` / `CameraX`):** I built a custom native Android camera activity running inside the same process with hardware-accelerated `PreviewView` (`ScaleType.FitCenter`).
-* **Sensor-Level Resolution Selector (`1600x1200` 4:3):** Configures `ResolutionSelector` (`CaptureTargetLongSide = 1600`, `CaptureTargetShortSide = 1200`, `CaptureModeMinimizeLatency`, `JpegQuality = 85`) so the camera ISP outputs optimal ePOD resolution directly without post-capture 48MP downsampling.
-* **WhatsApp-Style Instant Frozen-Frame Review & `Rgb565` Decoding:**
-  * The millisecond the driver taps the shutter, the UI freezes the live viewfinder bitmap (`_previewView.Bitmap`), triggers a 150ms visual shutter flash, and displays the *Retomar / Usar Foto* controls immediately (`0ms` perceived latency).
-  * On a background executor thread (`_cameraExecutor`), `NormalizeImageOrientation` reads EXIF metadata (`ExifInterface`) to normalize rotation, and `DecodeReviewBitmap` decodes the final image using `Bitmap.Config.Rgb565` (consuming **50% less RAM** than `ARGB_8888`).
-  * Concurrency is guarded by an atomic `_captureId` (`Interlocked.Increment`) and a `TaskCompletionSource<bool>` (`_captureTcs`), discarding stale frames if the user retakes rapidly.
-* **Touch-to-Focus & 4-Mode Flash/Torch:** Supports tap-to-focus metering (`FocusMeteringAction.FlagAf | FlagAe` with animated golden focus box) and 4 lighting states (*Off*, *Auto*, *On*, and continuous *Torch/Flashlight* for dark warehouses).
+### 3.2 Embedded Native CameraX Engine
+Delegating photo capture to the operating system's external camera app caused 48MP photos to consume excessive storage/processing time and allowed Android to kill the backgrounded delivery app under memory pressure. Building an **embedded in-process AndroidX CameraX engine** solved both problems:
+- **Sensor-Level Resolution Control:** Captures directly at an ePOD-optimized 4:3 resolution from the camera hardware pipeline rather than downsampling massive raw files afterward.
+- **Instant Frozen-Frame Review:** Immediately freezes the viewfinder frame on shutter press for **0ms perceived lag**, while EXIF orientation normalization and memory-efficient bitmap decoding (**50% lower RAM consumption**) run asynchronously on a background thread.
+- **Warehouse-Ready Controls:** Includes tap-to-focus metering and a 4-state flash/continuous torch toggle for poorly lit warehouses and night deliveries.
 
----
-
-### C. Self-Migrating SQLite v8 Engine & Route Attribution (`DatabaseService.cs`)
-* **Zero-Data-Loss Schema Evolution (`CURRENT_DB_VERSION = 8`):** On startup, `DatabaseService` inspects `DatabaseVersion` and sequentially executes idempotent `ALTER TABLE` and `CREATE TABLE` migrations (`MigrationV1Async` through `MigrationV8Async`), adding support for device telemetry (`JsonDeviceDetails`), multi-stage route pickup/delivery coordinates (`LocalRouteGuide`), traceability flags (`IsTraceable`), and multi-day route intervals (`DepartureDay`, `ArrivalDay`).
-* **Smart Route Attribution (`ResolveRouteInfoForCaptureAsync`):** When a driver scans a tracking number, the app cross-references `LocalRouteGuide` in SQLite. If the guide belongs to a planned route, it inherits the original `RouteId` and `IsTraceable` flag even if delivered the next day; if it is an ad-hoc manual guide, it dynamically binds to the driver's active route window (`DepartureDay <= localDate <= ArrivalDay`).
-* **Automated 28-Day Flash Storage Garbage Collection (`DeleteOldSyncedDeliveries`):** Automatically purges synced SQLite records older than 28 days and physically deletes their associated `.jpg` files from flash storage.
+### 3.3 Silent Push Notifications & Incremental Route Delta Sync
+Rather than polling constantly or re-downloading entire daily manifests over cellular data, dispatch changes trigger **silent Firebase Cloud Messaging (FCM)** wakeups that fetch only incremental **versioned route deltas** (added, updated, or removed stops) into local SQLite. When signal is unavailable, **AndroidX WorkManager** automatically resumes synchronization once connectivity returns.
 
 ---
 
-### D. Silent FCM Push & Versioned Changelog Delta Sync (`RigelFirebaseMessagingService.cs` & `RouteSyncService.cs`)
-Instead of polling or re-downloading entire route manifests over mobile data:
-1. **Silent Push Wakeup (`RigelFirebaseMessagingService`):** Extends `FirebaseMessagingService` (`[IntentFilter("com.google.firebase.MESSAGING_EVENT")]`). When dispatchers modify a route in the SIAP portal, the backend sends a silent FCM data message (`"type": "ROUTE_UPDATE"`), waking `RouteSyncService` in the background even if the driver hasn't opened the screen.
-2. **Versioned Delta Application (`ProcessDeltas`):** `RouteSyncService` compares `localRoute.CurrentVersion` against the server's `CurrentVersion` and fetches only incremental changes (`GET planning/routes/{routeId}/changelog/changes?version={localVersion}`). It applies ordered `ADD`, `UPDATE`, and `DELETE` deltas to `LocalRouteGuide` in SQLite.
-3. **AndroidX `WorkManager` Resilience (`SyncWorker.cs` & `BatteryOptimizationService.cs`):** If a foreground sync fails due to no signal, `SyncWorkerSetup.EnqueueImmediateSyncWork()` schedules a native Android `WorkManager` background job that automatically retries (`Result.InvokeRetry()`) as soon as cellular connectivity returns, supported by native battery optimization exemption prompts (`IBatteryOptimizationService`).
+## 4. Infrastructure, Security & Lifecycle Management
+
+- **Zero-Downtime Fleet API Evolution:** Header-based API versioning allows the backend to support multiple mobile client versions simultaneously during rolling driver updates without breaking older devices in the field.
+- **Least-Privilege Cloud Storage Access:** Mobile devices never store cloud storage account keys; every media upload uses short-lived, object-scoped write-only **Azure SAS** tokens minted by the authenticated API.
+- **Hardened Authentication & Diagnostics:** Combines JWT Bearer authentication, BCrypt password hashing, IP-based rate limiting on login and diagnostics endpoints, and lightweight pre-authentication error telemetry to help support diagnose field login issues remotely.
+- **Self-Maintaining Device Storage & OTA Updates:** Local SQLite runs automated, idempotent schema migrations on app upgrade and automatically purges synced records and cached images older than 28 days to prevent device storage exhaustion. Signed in-app release distribution streamlines fleet-wide rollouts.
 
 ---
 
-### E. Build-Time Roslyn Bytecode Sanitizer & Pre-Auth Error Telemetry
-* **Custom MSBuild Roslyn Inline Task (`RemoveDuplicateKtxClasses` in `Driver.APP.csproj`):** Combining modern AndroidX libraries (`Lifecycle.LiveData.Core 2.9.3`, `Work.Runtime`, `CameraX`, and `MLKit.DocumentScanner`) in .NET 8 MAUI triggers R8/D8 duplicate class collisions on `LiveDataKt`. I wrote an inline C# MSBuild task (`TaskFactory="RoslynCodeTaskFactory"`, hooked to `BeforeTargets="_CompileToDalvik"`) that scans intermediate Android AAR archives (`lp/**/classes.jar`) and surgically strips duplicate `LiveDataKt` entries from the ZIP stream before Dalvik compilation.
-* **Unauthenticated Login Telemetry (`ErrorTelemetryService.cs` & `ClientErrorsController.cs`):** When a field driver experiences a login failure prior to obtaining a JWT token, the app dispatches a non-blocking 5-second fire-and-forget report authenticated via a static header (`X-App-Key`) and protected on the server by an IP rate limiter (`ClientErrorPolicy`: 20 reports per 10 minutes), capturing `DeviceModel`, `AndroidVersion`, `AppVersion`, and stack context into `ErrorLogs`.
+## 5. Technology Stack
 
----
-
-## 4. Solution Module Matrix
-
-| Project / Layer | Target Framework | Key Components & Responsibilities |
+| Architectural Layer | Technologies Used | Purpose in the Platform |
 | :--- | :--- | :--- |
-| **`Driver.APP`** | `net8.0-android`, `net8.0-ios`, `net8.0-windows` | MAUI Blazor Hybrid UI (`Home`, `TruckLoadingPage`, `PipelinePage`, `IncidentPage`, `DeliveriesStatus`), `InAppCameraActivity` (CameraX), `DocumentScannerHelper` (ML Kit), `DatabaseService` (SQLite v8), `SyncService` (V3 SAS), `RouteSyncService`, `SyncWorker` (WorkManager), `RigelFirebaseMessagingService` (FCM), `AppUpdateService` |
-| **`Driver.API`** | `net8.0` (ASP.NET Core Web API) | Header-versioned controllers (`v1`, `v2`, `v3`), `MovementsController` (`/upload-urls` & `/Movements`), `ClientErrorsController`, `AuthController`, `VersionController`, FixedWindow Rate Limiters, Serilog daily rolling logs |
-| **`Driver.Domain`** | `net8.0` (Class Library) | Core entities (`Movement`, `DeliveryRecord`, `Photo`, `User`, `Version`, `AuditLog`, `AuthLog`, `ErrorLog`), `DeliveryStatus` & `IncidentReason` enums, `HashService` (SHA-256 idempotency), repository contracts |
-| **`Driver.Infrastructure`** | `net8.0` (Class Library) | `MongoDB.Driver` repositories over Azure Cosmos DB (`rigel`), Keyed `BlobContainerClient` singletons (`evidence-container` & `apk-container`), `AzureBlobService`, `SasTokenHelper`, `JwtGenerator` |
+| **Mobile Application Shell** | **.NET 8 MAUI Blazor Hybrid**, **Profiled AOT** | Unified C#/Razor field UI running inside native mobile containers with fast startup |
+| **Native Hardware & Vision** | **AndroidX CameraX**, **Google ML Kit**, **Barcode Scanner** | In-process 4:3 hardware capture, automated waybill document scanning, and fast guide scanning |
+| **Offline Persistence & Sync** | **Embedded SQLite**, **AndroidX WorkManager**, **FCM** | Zero-signal local queuing, self-migrating schema, silent route delta sync, and OS-managed retries |
+| **Backend API & Security** | **ASP.NET Core 8 Web API**, **JWT Bearer**, **BCrypt**, **Rate Limiting** | Multi-version REST gateway, SAS orchestration, SHA-256 idempotency, and structured logging |
+| **Cloud Storage & Telemetry** | **Azure Blob Storage (SAS)**, **Azure Cosmos DB (MongoDB API)** | Direct-to-cloud media streaming, signed OTA releases, and real-time Change Stream event emission |
 
 ---
 
-## 5. Key Engineering Outcomes & Metrics
+## 6. Operational Improvements & Measurable Impact
 
-* **Zero Base64 Payload Inflation (API V3):** Migrating from Base64 JSON bodies to direct `BlockBlob` SAS streaming (`SemaphoreSlim(2)`) eliminated HTTP 413/504 timeouts and reduced final movement commit payloads to **<2 KB of JSON**.
-* **Instant Camera Shutter & GPS UX (`0ms` Perceived Freeze):** Freezing the hardware viewfinder frame while decoding `1600x1200` `Rgb565` bitmaps on a background thread—combined with single-flight background GPS pre-warming—eliminated the 3–8 second post-capture wait on mid-range Android devices and cut bitmap RAM usage by **50%**.
-* **100% Idempotent Cellular Retries:** Combining partial SQLite URL checkpointing (`UpdateRecordPartialProgressAsync`) with server-side **SHA-256 movement hashing** and MongoDB duplicate-key (`11000`) trapping guarantees zero duplicate deliveries even across flaky 2G/3G reconnects.
-* **Real-Time Downstream ePOD Triggering:** Every `Movement` committed to `rigel.Movements` immediately emits an Azure Cosmos DB Change Stream event consumed by the SIAP Golang daemon (`siap-rigel-to-packagelog`), updating PostgreSQL and generating the signed ePOD PDF within seconds.
+- **Eliminated Cellular Upload Timeouts:** Moving from Base64 API uploads to direct-to-cloud SAS streaming cut final commit payloads to **under 2 KB of JSON**, eliminating timeout failures on weak 2G/3G networks.
+- **Instant Field Capture UX (`0ms` Perceived Lag):** Embedded CameraX with frozen-frame preview, 50% lower bitmap RAM consumption, and background single-flight GPS pre-warming removed the 3–8 second freeze per delivery stop.
+- **100% Idempotent Offline-to-Cloud Recovery:** Local partial-upload checkpointing combined with server-side SHA-256 deduplication guaranteed zero lost evidence and zero duplicate delivery records across unstable routes.
+- **Higher Dock Accuracy & Downstream Automation:** Pre-flight route audits cut misloaded and forgotten packages at the warehouse dock, while every synced delivery automatically triggers downstream ERP status updates and ePOD PDF synthesis within seconds.
+
+---
+
+[Back to Portfolio](../../index.md)
